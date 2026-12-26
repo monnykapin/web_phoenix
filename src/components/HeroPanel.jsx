@@ -1,4 +1,12 @@
+import { CheckIcon } from "lucide-react";
+import StatusBadge from "@/components/StatusBadge";
 import heroImg from "../assets/hero.png";
+
+const previewStats = [
+  { value: "128", label: "Rooms" },
+  { value: "92%", label: "Collected" },
+  { value: "7", label: "Overdue" },
+];
 
 const previewRows = [
   { room: "Room 101", meta: "Due 05 Aug", status: "paid", label: "Paid" },
@@ -14,81 +22,78 @@ const features = [
 
 function HeroPanel() {
   return (
-    <section className="auth-visual" aria-label="Phoenix Dashboard preview">
-      <div className="auth-brand">
-        <span className="auth-brand-mark" aria-hidden="true">
-          <img src={heroImg} alt="" />
+    <section
+      className="flex flex-col justify-center gap-8 bg-linear-to-br from-[#0f766e] to-[#0c4a6e] p-6 text-white md:p-12"
+      aria-label="Phoenix Dashboard preview"
+    >
+      <div className="flex items-center gap-3">
+        <span
+          className="flex size-11 items-center justify-center rounded-xl bg-white p-1.5"
+          aria-hidden="true"
+        >
+          <img src={heroImg} alt="" className="size-full object-contain" />
         </span>
-        <span className="auth-brand-text">
-          <strong>Phoenix</strong>
-          <small>Dashboard</small>
+        <span className="flex flex-col leading-tight">
+          <strong className="text-lg">Phoenix</strong>
+          <small className="text-white/70">Dashboard</small>
         </span>
       </div>
 
-      <div className="auth-visual-copy">
-        <p className="hero-kicker">Welcome back</p>
-        <h1>Sign in to your workspace</h1>
-        <p className="hero-subtext">
+      <div className="max-w-xl">
+        <p className="text-xs font-medium tracking-widest text-teal-200 uppercase">
+          Welcome back
+        </p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
+          Sign in to your workspace
+        </h1>
+        <p className="mt-3 text-white/80">
           Keep rental rooms, contributions, and payments in one place — built for
           daily operations.
         </p>
       </div>
 
-      <div className="auth-preview" aria-hidden="true">
-        <div className="auth-preview-chrome">
-          <span className="auth-preview-dot" />
-          <span className="auth-preview-dot" />
-          <span className="auth-preview-dot" />
-          <span className="auth-preview-url">phoenix / rentals</span>
+      <div
+        className="hidden max-w-xl overflow-hidden rounded-xl bg-card text-card-foreground shadow-2xl lg:block"
+        aria-hidden="true"
+      >
+        <div className="flex items-center gap-1.5 border-b px-4 py-2.5">
+          <span className="size-2.5 rounded-full bg-muted-foreground/30" />
+          <span className="size-2.5 rounded-full bg-muted-foreground/30" />
+          <span className="size-2.5 rounded-full bg-muted-foreground/30" />
+          <span className="ml-3 font-mono text-xs text-muted-foreground">
+            phoenix / rentals
+          </span>
         </div>
-        <div className="auth-preview-body">
-          <div className="auth-preview-stats">
-            <div className="auth-preview-stat">
-              <p className="auth-preview-stat-value">128</p>
-              <p className="auth-preview-stat-label">Rooms</p>
-            </div>
-            <div className="auth-preview-stat">
-              <p className="auth-preview-stat-value">92%</p>
-              <p className="auth-preview-stat-label">Collected</p>
-            </div>
-            <div className="auth-preview-stat">
-              <p className="auth-preview-stat-value">7</p>
-              <p className="auth-preview-stat-label">Overdue</p>
-            </div>
+        <div className="flex flex-col gap-3 p-4">
+          <div className="grid grid-cols-3 gap-3">
+            {previewStats.map((stat) => (
+              <div className="rounded-lg border p-3" key={stat.label}>
+                <p className="text-xl font-bold">{stat.value}</p>
+                <p className="text-xs text-muted-foreground">{stat.label}</p>
+              </div>
+            ))}
           </div>
-
-          <ul className="auth-preview-rows">
+          <ul className="divide-y">
             {previewRows.map((row) => (
-              <li className="auth-preview-row" key={row.room}>
-                <span className="auth-preview-room">{row.room}</span>
-                <span className="auth-preview-meta">{row.meta}</span>
-                <span className={`status-chip status-chip--${row.status}`}>
-                  {row.label}
+              <li className="flex items-center gap-3 py-2.5" key={row.room}>
+                <span className="font-medium">{row.room}</span>
+                <span className="mr-auto text-xs text-muted-foreground">
+                  {row.meta}
                 </span>
+                <StatusBadge status={row.status}>{row.label}</StatusBadge>
               </li>
             ))}
           </ul>
         </div>
       </div>
 
-      <ul className="auth-features">
+      <ul className="hidden flex-wrap gap-2 md:flex">
         {features.map((feature) => (
-          <li key={feature}>
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M20 6 9 17l-5-5"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+          <li
+            key={feature}
+            className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm"
+          >
+            <CheckIcon className="size-3.5" aria-hidden="true" />
             {feature}
           </li>
         ))}

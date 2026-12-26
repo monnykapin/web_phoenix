@@ -1,32 +1,15 @@
-import { ToastQueue } from "@heroui/react";
+import { toast as sonnerToast } from "sonner";
 
-// Create a custom queue that bypasses document.startViewTransition.
-// The default HeroUI queue wraps updates in startViewTransition + flushSync,
-// which conflicts with React 19 concurrent rendering and prevents toasts from
-// rendering. Providing a plain wrapUpdate function fixes this.
-export const appToastQueue = new ToastQueue({
-  wrapUpdate: (fn) => fn(),
-});
+const DURATION = 3000;
 
+// Same API the pages already use, backed by shadcn's Sonner toaster.
 export const toast = {
   success: (message, options = {}) =>
-    appToastQueue.add(
-      { title: message, variant: "success", ...options },
-      { timeout: 3000 },
-    ),
+    sonnerToast.success(message, { duration: DURATION, ...options }),
   danger: (message, options = {}) =>
-    appToastQueue.add(
-      { title: message, variant: "danger", ...options },
-      { timeout: 3000 },
-    ),
+    sonnerToast.error(message, { duration: DURATION, ...options }),
   info: (message, options = {}) =>
-    appToastQueue.add(
-      { title: message, variant: "accent", ...options },
-      { timeout: 3000 },
-    ),
+    sonnerToast.info(message, { duration: DURATION, ...options }),
   warning: (message, options = {}) =>
-    appToastQueue.add(
-      { title: message, variant: "warning", ...options },
-      { timeout: 3000 },
-    ),
+    sonnerToast.warning(message, { duration: DURATION, ...options }),
 };

@@ -1,147 +1,71 @@
-import { NavLink, useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import {
+  BanknoteIcon,
+  CalendarIcon,
+  ChartColumnIcon,
+  HouseIcon,
+  ImageDownIcon,
+  LogOutIcon,
+  MoonIcon,
+  PanelsTopLeftIcon,
+  SettingsIcon,
+  SunIcon,
+} from "lucide-react";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { useRole } from "../hooks/use-role";
+import { POSTER_ROLES } from "../lib/roles";
 import heroImg from "../assets/hero.png";
 import { clearAuthSession, getStoredUser } from "../services/auth";
 import { useTheme } from "../context/ThemeContext";
 
 const menuItems = [
-  {
-    label: "Monetary Contribution",
-    path: "/dashboard",
-    icon: (
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <rect x="2" y="6" width="20" height="12" rx="2" />
-        <circle cx="12" cy="12" r="2" />
-        <path d="M6 12h.01M18 12h.01" />
-      </svg>
-    ),
-  },
-  {
-    label: "Rental Rooms",
-    path: "/dashboard/rentals",
-    icon: (
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-        <polyline points="9 22 9 12 15 12 15 22" />
-      </svg>
-    ),
-  },
-  {
-    label: "Projects",
-    path: "/dashboard/projects",
-    icon: (
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <rect x="3" y="3" width="18" height="18" rx="2" />
-        <path d="M3 9h18M9 21V9" />
-      </svg>
-    ),
-  },
+  { label: "Monetary Contribution", path: "/dashboard", icon: BanknoteIcon },
+  { label: "Rental Rooms", path: "/dashboard/rentals", icon: HouseIcon },
+  { label: "Projects", path: "/dashboard/projects", icon: PanelsTopLeftIcon },
   {
     label: "Reservations",
     path: "/dashboard/reservations",
-    icon: (
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-        <line x1="16" y1="2" x2="16" y2="6" />
-        <line x1="8" y1="2" x2="8" y2="6" />
-        <line x1="3" y1="10" x2="21" y2="10" />
-      </svg>
-    ),
+    icon: CalendarIcon,
   },
   {
-    label: "Reports",
-    path: "/dashboard/reports",
-    icon: (
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <line x1="18" y1="20" x2="18" y2="10" />
-        <line x1="12" y1="20" x2="12" y2="4" />
-        <line x1="6" y1="20" x2="6" y2="14" />
-      </svg>
-    ),
+    label: "Download Poster",
+    path: "/dashboard/posters",
+    icon: ImageDownIcon,
+    roles: POSTER_ROLES,
   },
-  {
-    label: "Settings",
-    path: "/dashboard/settings",
-    icon: (
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="3" />
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-      </svg>
-    ),
-  },
+  { label: "Reports", path: "/dashboard/reports", icon: ChartColumnIcon },
+  { label: "Settings", path: "/dashboard/settings", icon: SettingsIcon },
 ];
 
-function DashboardLayout({ title, kicker = "Phoenix", children, footerNote }) {
-  const navigate = useNavigate();
+function AppSidebar({ onLogout }) {
+  const { pathname } = useLocation();
+  const { setOpenMobile } = useSidebar();
   const user = getStoredUser();
-  const { resolvedTheme, toggleTheme } = useTheme();
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const confirmLogout = () => {
-    clearAuthSession();
-    navigate("/login", { replace: true });
-  };
+  const { role } = useRole();
+  const visibleItems = menuItems.filter(
+    (item) => !item.roles || item.roles.includes(role),
+  );
 
   const userInitials = (user?.name || "U")
     .trim()
@@ -151,269 +75,176 @@ function DashboardLayout({ title, kicker = "Phoenix", children, footerNote }) {
     .toUpperCase()
     .slice(0, 2);
 
+  const isActive = (path) =>
+    path === "/dashboard" ? pathname === path : pathname.startsWith(path);
+
   return (
-    <div className="dashboard-shell">
-      {/* Mobile Top Navigation Bar */}
-      <header className="dashboard-mobile-bar">
-        <div className="mobile-brand">
-          <span className="mobile-brand-mark" aria-hidden="true">
-            <img src={heroImg} alt="" />
-          </span>
-          <span className="mobile-brand-title">Phoenix</span>
-        </div>
-        <button
-          type="button"
-          className="mobile-menu-toggle"
-          onClick={() => setMobileMenuOpen((open) => !open)}
-          aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileMenuOpen}
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+    <Sidebar collapsible="icon">
+      <SidebarHeader>
+        <div className="flex items-center gap-2.5 overflow-hidden p-1 group-data-[collapsible=icon]:p-0">
+          <span
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-white p-1 group-data-[collapsible=icon]:size-8"
             aria-hidden="true"
           >
-            {mobileMenuOpen ? (
-              <>
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </>
-            ) : (
-              <>
-                <line x1="3" y1="12" x2="21" y2="12" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <line x1="3" y1="18" x2="21" y2="18" />
-              </>
-            )}
-          </svg>
-        </button>
-      </header>
-
-      {/* Backdrop for mobile drawer */}
-      {mobileMenuOpen ? (
-        <div
-          className="sidebar-backdrop"
-          onClick={() => setMobileMenuOpen(false)}
-          role="presentation"
-        />
-      ) : null}
-
-      {/* Vertical Sidebar Navigation */}
-      <aside className={`dashboard-sidebar ${mobileMenuOpen ? "open" : ""}`}>
-        {/* Top: Logo & Brand */}
-        <div className="sidebar-brand">
-          <span className="sidebar-brand-mark" aria-hidden="true">
-            <img src={heroImg} alt="" />
+            <img src={heroImg} alt="" className="size-full object-contain" />
           </span>
-          <div className="sidebar-brand-text">
-            <strong>Phoenix</strong>
-            <small>Workspace</small>
+          <span className="flex flex-col leading-tight group-data-[collapsible=icon]:hidden">
+            <strong className="text-base">Phoenix</strong>
+            <small className="text-muted-foreground">Workspace</small>
+          </span>
+        </div>
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Menu</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {visibleItems.map(({ label, path, icon: Icon }) => (
+                <SidebarMenuItem key={path}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={isActive(path)}
+                    tooltip={label}
+                    className="h-9"
+                  >
+                    <NavLink
+                      to={path}
+                      end={path === "/dashboard"}
+                      onClick={() => setOpenMobile(false)}
+                    >
+                      <Icon />
+                      <span>{label}</span>
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter>
+        <Separator />
+        <div className="flex items-center gap-2.5 overflow-hidden p-1 group-data-[collapsible=icon]:p-0">
+          <Avatar aria-hidden="true">
+            <AvatarFallback>{userInitials}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
+            <p
+              className="truncate text-sm font-medium"
+              title={user?.name || "User"}
+            >
+              {user?.name || "User"}
+            </p>
+            <p
+              className="truncate text-xs text-muted-foreground"
+              title={user?.email || "Workspace Member"}
+            >
+              {user?.email || "Workspace Member"}
+            </p>
           </div>
         </div>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip="Sign out" onClick={onLogout}>
+              <LogOutIcon />
+              <span>Logout</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
+  );
+}
 
-        {/* Middle: Stacked Navigation Links */}
-        <nav className="sidebar-nav">
-          <p className="sidebar-title">Menu</p>
-          <ul className="sidebar-menu">
-            {menuItems.map((item) => (
-              <li key={item.path}>
-                <NavLink
-                  to={item.path}
-                  end={item.path === "/dashboard"}
-                  className={({ isActive }) =>
-                    isActive ? "sidebar-link active" : "sidebar-link"
-                  }
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <span className="sidebar-link-icon" aria-hidden="true">
-                    {item.icon}
-                  </span>
-                  <span className="sidebar-link-label">{item.label}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+function DashboardLayout({
+  title,
+  kicker = "Phoenix",
+  description,
+  actions,
+  children,
+  footerNote,
+}) {
+  const navigate = useNavigate();
+  const { resolvedTheme, toggleTheme } = useTheme();
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-        {/* Bottom: User/Account Section */}
-        <div className="sidebar-account">
-          <div className="sidebar-user-info">
-            <span className="sidebar-user-avatar" aria-hidden="true">
-              {userInitials}
-            </span>
-            <div className="sidebar-user-meta">
-              <p className="sidebar-user-name" title={user?.name || "User"}>
-                {user?.name || "User"}
-              </p>
-              <p
-                className="sidebar-user-role"
-                title={user?.email || "Workspace Member"}
-              >
-                {user?.email || "Workspace Member"}
-              </p>
-            </div>
-          </div>
-          <div className="sidebar-account-actions">
-            <button
-              type="button"
-              className="sidebar-theme-btn"
-              title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`}
-              aria-label="Toggle theme"
-              onClick={toggleTheme}
-            >
-              {resolvedTheme === "dark" ? (
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="5" />
-                  <line x1="12" y1="1" x2="12" y2="3" />
-                  <line x1="12" y1="21" x2="12" y2="23" />
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                  <line x1="1" y1="12" x2="3" y2="12" />
-                  <line x1="21" y1="12" x2="23" y2="12" />
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-                </svg>
-              ) : (
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                </svg>
-              )}
-            </button>
-            <button
-              type="button"
-              className="sidebar-logout-btn"
-              title="Sign out"
-              aria-label="Logout"
-              onClick={() => setShowLogoutConfirm(true)}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </aside>
+  const confirmLogout = () => {
+    clearAuthSession();
+    navigate("/login", { replace: true });
+  };
 
-      {/* Main Content Area */}
-      <div className="dashboard-main">
-        <header className="dashboard-main-header">
-          <div className="dashboard-header-title">
-            <p className="hero-kicker">{kicker}</p>
-            <h1>{title}</h1>
-          </div>
-          <div className="dashboard-header-right">
-            <span className="dashboard-date-badge">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                <line x1="16" y1="2" x2="16" y2="6" />
-                <line x1="8" y1="2" x2="8" y2="6" />
-                <line x1="3" y1="10" x2="21" y2="10" />
-              </svg>
-              {new Date().toLocaleDateString("en-US", {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })}
-            </span>
-          </div>
+  return (
+    // The sidebar saves its collapsed state in a cookie; each page mounts its
+    // own layout, so read it back here.
+    <SidebarProvider
+      defaultOpen={!document.cookie.includes("sidebar_state=false")}
+    >
+      <AppSidebar onLogout={() => setShowLogoutConfirm(true)} />
+
+      <SidebarInset className="min-w-0">
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur">
+          <SidebarTrigger />
+          <Separator orientation="vertical" className="mr-1 data-vertical:h-5 data-vertical:self-center" />
+          <span className="truncate text-sm text-muted-foreground">
+            {kicker} / <span className="text-foreground">{title}</span>
+          </span>
+          <span className="ml-auto hidden items-center gap-1.5 text-sm text-muted-foreground sm:flex">
+            <CalendarIcon className="size-4" aria-hidden="true" />
+            {new Date().toLocaleDateString("en-US", {
+              weekday: "short",
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="max-sm:ml-auto"
+            title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`}
+            aria-label="Toggle theme"
+            onClick={toggleTheme}
+          >
+            {resolvedTheme === "dark" ? <SunIcon /> : <MoonIcon />}
+          </Button>
         </header>
 
-        <section className="dashboard-content">{children}</section>
+        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 md:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+              {description ? (
+                <p className="text-sm text-muted-foreground">{description}</p>
+              ) : null}
+            </div>
+            {actions ? (
+              <div className="flex items-center gap-2">{actions}</div>
+            ) : null}
+          </div>
 
-        <footer className="dashboard-footer">
+          {children}
+        </div>
+
+        <footer className="flex flex-wrap justify-between gap-2 border-t px-4 py-3 text-xs text-muted-foreground md:px-6">
           <p>Since 2026</p>
           <p>{footerNote || `${title} workspace`}</p>
         </footer>
-      </div>
+      </SidebarInset>
 
-      {/* Logout Confirmation Dialog */}
       {showLogoutConfirm ? (
-        <div
-          className="confirm-overlay"
-          role="presentation"
-          onClick={() => setShowLogoutConfirm(false)}
-        >
-          <div
-            className="confirm-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="logout-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <p className="hero-kicker">Confirm action</p>
-            <h3 id="logout-dialog-title">Logout</h3>
-            <p className="confirm-copy">
-              Are you sure you want to logout from this session?
-            </p>
-            <div className="confirm-actions">
-              <button
-                type="button"
-                className="confirm-secondary"
-                onClick={() => setShowLogoutConfirm(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="confirm-primary"
-                onClick={confirmLogout}
-              >
-                Logout
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Logout"
+          description="Are you sure you want to logout from this session?"
+          confirmLabel="Logout"
+          onClose={() => setShowLogoutConfirm(false)}
+          onConfirm={confirmLogout}
+        />
       ) : null}
-    </div>
+    </SidebarProvider>
   );
 }
 

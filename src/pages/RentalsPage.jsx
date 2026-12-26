@@ -1,7 +1,36 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronDownIcon, PlusIcon } from "lucide-react";
+import AppDialog from "@/components/AppDialog";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import FormError from "@/components/FormError";
+import FormField from "@/components/FormField";
+import ListState from "@/components/ListState";
+import PaginationBar from "@/components/PaginationBar";
+import RowActions from "@/components/RowActions";
+import StatusBadge from "@/components/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { DialogFooter } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { toast } from "../lib/toast";
-import { useMenuInViewport } from "../lib/popupMenu";
 import DashboardLayout from "../components/DashboardLayout";
 import { getAccessToken } from "../services/auth";
 import {
@@ -53,14 +82,6 @@ function formatStatus(status) {
   };
   if (labels[status]) return labels[status];
   return status.charAt(0).toUpperCase() + status.slice(1);
-}
-
-function statusChipClass(status) {
-  if (status === "paid") return "status-chip status-chip--paid";
-  if (status === "pending") return "status-chip status-chip--pending";
-  if (status === "unpaid") return "status-chip status-chip--unpaid";
-  if (status === "overdue") return "status-chip status-chip--overdue";
-  return "status-chip";
 }
 
 function formatAmount(amount) {
@@ -151,9 +172,6 @@ const EMPTY_FORM = {
 
 function RentalsPage() {
   const pageSize = 10;
-  const actionAreaRef = useRef(null);
-  const popupMenuRef = useRef(null);
-
   const [rentals, setRentals] = useState([]);
   const [total, setTotal] = useState(0);
   const [loadingRentals, setLoadingRentals] = useState(true);
@@ -164,15 +182,8 @@ function RentalsPage() {
   const [monthFilter, setMonthFilter] = useState(getCurrentMonth);
   const [page, setPage] = useState(1);
 
-  const [openMenuId, setOpenMenuId] = useState("");
-  useMenuInViewport(popupMenuRef, actionAreaRef, Boolean(openMenuId));
   const [confirmAction, setConfirmAction] = useState(null);
   const [busyId, setBusyId] = useState("");
-
-  const statusMenuRef = useRef(null);
-  const statusAreaRef = useRef(null);
-  const [statusMenuId, setStatusMenuId] = useState("");
-  useMenuInViewport(statusMenuRef, statusAreaRef, Boolean(statusMenuId));
 
   const [stats, setStats] = useState(null);
 
@@ -189,9 +200,6 @@ function RentalsPage() {
 
   const [rooms, setRooms] = useState([]);
   const [roomsError, setRoomsError] = useState("");
-
-  const addMenuRef = useRef(null);
-  const [showAddMenu, setShowAddMenu] = useState(false);
 
   const [showRoomModal, setShowRoomModal] = useState(false);
   const [creatingRoom, setCreatingRoom] = useState(false);
@@ -243,50 +251,6 @@ function RentalsPage() {
   }, [page, statusFilter, monthFilter]);
 
   useEffect(() => {
-    if (!openMenuId) return undefined;
-
-    const handlePointerDown = (event) => {
-      if (
-        !actionAreaRef.current?.contains(event.target) &&
-        !popupMenuRef.current?.contains(event.target)
-      ) {
-        setOpenMenuId("");
-      }
-    };
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("touchstart", handlePointerDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("touchstart", handlePointerDown);
-    };
-  }, [openMenuId]);
-
-  useEffect(() => {
-    if (!statusMenuId) {
-      return undefined;
-    }
-
-    const handleStatusMenuPointerDown = (event) => {
-      if (
-        !statusAreaRef.current?.contains(event.target) &&
-        !statusMenuRef.current?.contains(event.target)
-      ) {
-        setStatusMenuId("");
-      }
-    };
-
-    document.addEventListener("mousedown", handleStatusMenuPointerDown);
-    document.addEventListener("touchstart", handleStatusMenuPointerDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handleStatusMenuPointerDown);
-      document.removeEventListener("touchstart", handleStatusMenuPointerDown);
-    };
-  }, [statusMenuId]);
-
-  useEffect(() => {
     let active = true;
 
     const loadRooms = async () => {
@@ -307,24 +271,6 @@ function RentalsPage() {
       active = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (!showAddMenu) return undefined;
-
-    const handlePointerDown = (event) => {
-      if (addMenuRef.current && !addMenuRef.current.contains(event.target)) {
-        setShowAddMenu(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("touchstart", handlePointerDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("touchstart", handlePointerDown);
-    };
-  }, [showAddMenu]);
 
   const filteredRentals = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
@@ -530,7 +476,6 @@ function RentalsPage() {
           ),
         );
       }
-      setOpenMenuId("");
       toast.success("Rental status refreshed.");
     } catch (error) {
       setRentalsError(error.message || "Unable to refresh rental status.");
@@ -636,102 +581,68 @@ function RentalsPage() {
       ? `Are you sure you want to delete ${confirmAction.label}?`
       : `Record payment for ${confirmAction?.label}? The status will be set to paid.`;
 
+  const emptyMessage =
+    rentals.length === 0
+      ? "No rental rooms found."
+      : filteredRentals.length === 0
+        ? "No rental rooms match your filters."
+        : "";
+
   return (
     <DashboardLayout
       title="Rental Rooms"
       footerNote="Rental room management panel"
+      actions={
+        <>
+          <RowActions label="More actions">
+            <DropdownMenuItem onSelect={() => setShowRoomModal(true)}>
+              Add Room
+            </DropdownMenuItem>
+          </RowActions>
+          <Button type="button" onClick={() => setShowCreateModal(true)}>
+            <PlusIcon data-icon="inline-start" />
+            Add Rental Room
+          </Button>
+        </>
+      }
     >
-      <section className="dashboard-card">
-        <div className="card-title-row">
-          <h2>Rental Rooms</h2>
-          <div className="rental-header-actions">
-            <div className="rental-add-menu" ref={addMenuRef}>
-              <button
-                type="button"
-                className="guest-menu-trigger"
-                aria-label="More actions"
-                aria-expanded={showAddMenu}
-                onClick={() => setShowAddMenu((current) => !current)}
-              >
-                <span></span>
-                <span></span>
-                <span></span>
-              </button>
-
-              {showAddMenu ? (
-                <div
-                  className="guest-menu guest-menu--add"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label="Add actions"
-                >
-                  <button
-                    type="button"
-                    className="guest-menu-item"
-                    onClick={() => {
-                      setShowAddMenu(false);
-                      setShowRoomModal(true);
-                    }}
-                  >
-                    Add Room
-                  </button>
-                </div>
-              ) : null}
-            </div>
-
-            <button
-              type="button"
-              className="add-contribution-btn"
-              onClick={() => setShowCreateModal(true)}
-            >
-              Add Rental Room
-            </button>
-          </div>
+      {statRows.map((row, rowIndex) => (
+        <div
+          className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+          key={`stats-row-${rowIndex}`}
+        >
+          {row.map((card) => (
+            <Card size="sm" key={card.key}>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">{card.label}</p>
+                <p className="mt-1 text-2xl font-bold break-words tabular-nums">
+                  {card.type === "amount"
+                    ? formatAmount(stats[card.key])
+                    : typeof stats[card.key] === "number"
+                      ? stats[card.key].toLocaleString("en-US")
+                      : String(stats[card.key])}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
         </div>
+      ))}
 
-        {statRows.length > 0 ? (
-          <>
-            {statRows.map((row, rowIndex) => (
-              <div className="rental-stats" key={`stats-row-${rowIndex}`}>
-                {row.map((card) => (
-                  <div className="rental-stat-card" key={card.key}>
-                    <p className="rental-stat-value">
-                      {card.type === "amount"
-                        ? formatAmount(stats[card.key])
-                        : typeof stats[card.key] === "number"
-                          ? stats[card.key].toLocaleString("en-US")
-                          : String(stats[card.key])}
-                    </p>
-                    <p className="rental-stat-label">{card.label}</p>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </>
-        ) : null}
-
-        <section className="guest-section">
-          <div className="guest-section-header">
-            <h3>Rental Room List</h3>
-            <p className="guest-section-copy">
-              Search rental rooms by room, tenant, amount, status, or month.
-            </p>
-          </div>
-
-          <div className="guest-filters rental-filters">
-            <label className="guest-search">
-              <span className="guest-search-label">Search</span>
-              <input
+      <Card>
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_11rem_11rem_auto]">
+            <FormField label="Search">
+              <Input
                 type="search"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search rental rooms"
+                placeholder="Search by room, tenant, amount or status"
               />
-            </label>
+            </FormField>
 
-            <label className="guest-search guest-status-filter">
-              <span className="guest-search-label">Status</span>
-              <select
+            <FormField label="Status">
+              <NativeSelect
+                className="w-full"
                 value={statusFilter}
                 onChange={(event) => {
                   setStatusFilter(event.target.value);
@@ -739,16 +650,15 @@ function RentalsPage() {
                 }}
               >
                 {STATUS_VALUES.map((status) => (
-                  <option key={status} value={status}>
+                  <NativeSelectOption key={status} value={status}>
                     {status === "all" ? "All statuses" : formatStatus(status)}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
-            </label>
+              </NativeSelect>
+            </FormField>
 
-            <label className="guest-search">
-              <span className="guest-search-label">Month</span>
-              <input
+            <FormField label="Month">
+              <Input
                 type="month"
                 value={monthFilter}
                 onChange={(event) => {
@@ -756,672 +666,472 @@ function RentalsPage() {
                   setPage(1);
                 }}
               />
-            </label>
+            </FormField>
 
-            <button
-              type="button"
-              className="clear-filter-btn"
-              onClick={clearFilters}
-            >
+            <Button type="button" variant="outline" onClick={clearFilters}>
               Clear Filter
-            </button>
+            </Button>
           </div>
 
-          {loadingRentals ? <p>Loading rental rooms...</p> : null}
-
-          {rentalsError ? <p className="form-error">{rentalsError}</p> : null}
-
-          {!loadingRentals && !rentalsError && rentals.length === 0 ? (
-            <p>No rental rooms found.</p>
-          ) : null}
-
-          {!loadingRentals &&
-          !rentalsError &&
-          rentals.length > 0 &&
-          filteredRentals.length === 0 ? (
-            <p>No rental rooms match your filters.</p>
-          ) : null}
+          <ListState
+            loading={loadingRentals}
+            loadingLabel="Loading rental rooms..."
+            error={rentalsError}
+            emptyMessage={emptyMessage}
+          />
 
           {!loadingRentals && !rentalsError && filteredRentals.length > 0 ? (
             <>
-              <div className="guest-table-wrap">
-                <table className="guest-table guest-table--rentals">
-                  <thead>
-                    <tr>
-                      <th>Room</th>
-                      <th>Move In</th>
-                      <th>Move Out</th>
-                      <th>Rent</th>
-                      <th>Due Date</th>
-                      <th>Payment Date</th>
-                      <th>Status</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredRentals.map((rental, index) => {
-                      const key = rental._id || rental.id || index;
-                      const isMenuOpen = openMenuId === key;
-                      const isStatusMenuOpen = statusMenuId === key;
-                      const isBusy = busyId === key;
-                      const displayName =
-                        formatReference(rental.roomId) ||
-                        formatReference(rental.tenantId) ||
-                        `Rental ${index + 1}`;
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Room</TableHead>
+                    <TableHead>Move In</TableHead>
+                    <TableHead>Move Out</TableHead>
+                    <TableHead>Rent</TableHead>
+                    <TableHead>Due Date</TableHead>
+                    <TableHead>Payment Date</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredRentals.map((rental, index) => {
+                    const key = rental._id || rental.id || index;
+                    const isBusy = busyId === key;
+                    const displayName =
+                      formatReference(rental.roomId) ||
+                      formatReference(rental.tenantId) ||
+                      `Rental ${index + 1}`;
 
-                      return (
-                        <tr key={key}>
-                          <td>
-                            <span className="guest-name">
-                              {formatReference(rental.roomId) || "-"}
-                            </span>
-                          </td>
-                          <td>{formatDate(rental.moveInDate)}</td>
-                          <td>{formatDate(rental.moveOutDate)}</td>
-                          <td>{formatAmount(rental.rentAmount)}</td>
-                          <td>{formatDate(rental.dueDate)}</td>
-                          <td>{formatDate(rental.paymentDate)}</td>
-                          <td>
-                            <div className="guest-actions">
+                    return (
+                      <TableRow key={key}>
+                        <TableCell className="font-medium">
+                          {formatReference(rental.roomId) || "-"}
+                        </TableCell>
+                        <TableCell>{formatDate(rental.moveInDate)}</TableCell>
+                        <TableCell>{formatDate(rental.moveOutDate)}</TableCell>
+                        <TableCell className="tabular-nums">
+                          {formatAmount(rental.rentAmount)}
+                        </TableCell>
+                        <TableCell>{formatDate(rental.dueDate)}</TableCell>
+                        <TableCell>{formatDate(rental.paymentDate)}</TableCell>
+                        <TableCell>
+                          <DropdownMenu modal={false}>
+                            <DropdownMenuTrigger asChild>
                               <button
-                                ref={isStatusMenuOpen ? statusAreaRef : null}
                                 type="button"
-                                className={`${statusChipClass(
-                                  rental.paymentStatus,
-                                )} status-chip-btn`}
+                                className="flex items-center gap-1 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
                                 aria-label="Change rental status"
-                                aria-expanded={isStatusMenuOpen}
                                 disabled={isBusy}
-                                onClick={() => {
-                                  if (isStatusMenuOpen) {
-                                    setStatusMenuId("");
-                                    return;
-                                  }
-                                  setStatusMenuId(key);
-                                }}
                               >
-                                {formatStatus(rental.paymentStatus)}
+                                <StatusBadge status={rental.paymentStatus}>
+                                  {formatStatus(rental.paymentStatus)}
+                                  <ChevronDownIcon />
+                                </StatusBadge>
                               </button>
-
-                              {isStatusMenuOpen
-                                ? createPortal(
-                                    <div
-                                      className="guest-menu guest-menu--popup"
-                                      ref={statusMenuRef}
-                                      role="dialog"
-                                      aria-modal="true"
-                                      aria-label="Change rental status"
-                                    >
-                                      {MANUAL_STATUS_VALUES.map((option) => (
-                                        <button
-                                          key={option.value}
-                                          type="button"
-                                          className="guest-menu-item"
-                                          disabled={isBusy}
-                                          onClick={() => {
-                                            setStatusMenuId("");
-                                            handleUpdateStatus(
-                                              key,
-                                              option.value,
-                                            );
-                                          }}
-                                        >
-                                          {option.label}
-                                        </button>
-                                      ))}
-                                    </div>,
-                                    document.body,
-                                  )
-                                : null}
-                            </div>
-                          </td>
-                          <td>
-                            <div className="guest-actions">
-                              <button
-                                ref={isMenuOpen ? actionAreaRef : null}
-                                type="button"
-                                className="guest-menu-trigger"
-                                aria-label="Open rental actions"
-                                aria-expanded={isMenuOpen}
-                                disabled={isBusy}
-                                onClick={() => {
-                                  if (isMenuOpen) {
-                                    setOpenMenuId("");
-                                    return;
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                              align="start"
+                              className="w-auto min-w-36"
+                            >
+                              {MANUAL_STATUS_VALUES.map((option) => (
+                                <DropdownMenuItem
+                                  key={option.value}
+                                  disabled={isBusy}
+                                  onSelect={() =>
+                                    handleUpdateStatus(key, option.value)
                                   }
-                                  setOpenMenuId(key);
-                                }}
-                              >
-                                <span></span>
-                                <span></span>
-                                <span></span>
-                              </button>
+                                >
+                                  {option.label}
+                                </DropdownMenuItem>
+                              ))}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <RowActions
+                            label="Open rental actions"
+                            disabled={isBusy}
+                          >
+                            <DropdownMenuItem
+                              onSelect={() =>
+                                setConfirmAction({
+                                  actionType: "payment",
+                                  rentalId: key,
+                                  label: displayName,
+                                })
+                              }
+                            >
+                              Record Payment
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onSelect={() => handleRefreshStatus(key)}
+                            >
+                              Refresh Status
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onSelect={() => openEditModal(rental)}
+                            >
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onSelect={() =>
+                                setConfirmAction({
+                                  actionType: "delete",
+                                  rentalId: key,
+                                  label: displayName,
+                                })
+                              }
+                            >
+                              Delete
+                            </DropdownMenuItem>
+                          </RowActions>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
 
-                              {isMenuOpen
-                                ? createPortal(
-                                    <div
-                                      className="guest-menu guest-menu--popup"
-                                      ref={popupMenuRef}
-                                      role="dialog"
-                                      aria-modal="true"
-                                      aria-label="Rental actions"
-                                    >
-                                      <button
-                                        type="button"
-                                        className="guest-menu-item"
-                                        disabled={isBusy}
-                                        onClick={() => {
-                                          setConfirmAction({
-                                            actionType: "payment",
-                                            rentalId: key,
-                                            label: displayName,
-                                          });
-                                          setOpenMenuId("");
-                                        }}
-                                      >
-                                        Record Payment
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="guest-menu-item"
-                                        disabled={isBusy}
-                                        onClick={() => handleRefreshStatus(key)}
-                                      >
-                                        Refresh Status
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="guest-menu-item"
-                                        disabled={isBusy}
-                                        onClick={() => {
-                                          setOpenMenuId("");
-                                          openEditModal(rental);
-                                        }}
-                                      >
-                                        Edit
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="guest-menu-item"
-                                        disabled={isBusy}
-                                        onClick={() => {
-                                          setConfirmAction({
-                                            actionType: "delete",
-                                            rentalId: key,
-                                            label: displayName,
-                                          });
-                                          setOpenMenuId("");
-                                        }}
-                                      >
-                                        Delete
-                                      </button>
-                                    </div>,
-                                    document.body,
-                                  )
-                                : null}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="pagination-bar">
-                <p className="pagination-summary">
-                  Showing {(page - 1) * pageSize + 1}–
-                  {Math.min(page * pageSize, total)} of {total} rental rooms
-                </p>
-                <div className="pagination-actions">
-                  <button
-                    type="button"
-                    className="pagination-button"
-                    disabled={page <= 1}
-                    onClick={() => setPage((currentPage) => currentPage - 1)}
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    className="pagination-button"
-                    disabled={page >= totalPages}
-                    onClick={() => setPage((currentPage) => currentPage + 1)}
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
+              <PaginationBar
+                summary={`Showing ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total} rental rooms`}
+                previousDisabled={page <= 1}
+                nextDisabled={page >= totalPages}
+                onPrevious={() => setPage((currentPage) => currentPage - 1)}
+                onNext={() => setPage((currentPage) => currentPage + 1)}
+              />
             </>
           ) : null}
-        </section>
-      </section>
+        </CardContent>
+      </Card>
 
       {confirmAction ? (
-        <div
-          className="confirm-overlay"
-          role="presentation"
-          onClick={() => setConfirmAction(null)}
-        >
-          <div
-            className="confirm-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="confirm-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <p className="hero-kicker">Confirm action</p>
-            <h3 id="confirm-dialog-title">
-              {confirmAction.actionType === "delete"
-                ? "Delete rental room"
-                : "Record payment"}
-            </h3>
-            <p className="confirm-copy">{confirmCopy}</p>
-            <div className="confirm-actions">
-              <button
-                type="button"
-                className="confirm-secondary"
-                onClick={() => setConfirmAction(null)}
-                disabled={busyId === confirmAction.rentalId}
+        <ConfirmDialog
+          title={
+            confirmAction.actionType === "delete"
+              ? "Delete rental room"
+              : "Record payment"
+          }
+          description={confirmCopy}
+          confirmLabel={
+            busyId === confirmAction.rentalId
+              ? confirmAction.actionType === "delete"
+                ? "Deleting..."
+                : "Recording..."
+              : "Confirm"
+          }
+          destructive={confirmAction.actionType === "delete"}
+          busy={busyId === confirmAction.rentalId}
+          onClose={() => setConfirmAction(null)}
+          onConfirm={() => {
+            if (confirmAction.actionType === "delete") {
+              handleDeleteRental(confirmAction.rentalId);
+              return;
+            }
+            handleRecordPayment(confirmAction.rentalId);
+          }}
+        />
+      ) : null}
+
+      <AppDialog
+        open={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        busy={creatingRental}
+        title="Add rental room"
+      >
+        <form className="flex flex-col gap-4" onSubmit={handleCreateRental}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Room">
+              <NativeSelect
+                className="w-full"
+                value={newRentalForm.roomId}
+                onChange={(event) =>
+                  setNewRentalForm((currentForm) => ({
+                    ...currentForm,
+                    roomId: event.target.value,
+                  }))
+                }
               >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="confirm-primary"
-                onClick={() => {
-                  if (confirmAction.actionType === "delete") {
-                    handleDeleteRental(confirmAction.rentalId);
-                    return;
-                  }
-                  handleRecordPayment(confirmAction.rentalId);
-                }}
-                disabled={busyId === confirmAction.rentalId}
-              >
-                {busyId === confirmAction.rentalId
-                  ? confirmAction.actionType === "delete"
-                    ? "Deleting..."
-                    : "Recording..."
-                  : "Confirm"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {showCreateModal ? (
-        <div
-          className="confirm-overlay"
-          role="presentation"
-          onClick={() => {
-            if (!creatingRental) setShowCreateModal(false);
-          }}
-        >
-          <div
-            className="confirm-dialog create-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <p className="hero-kicker">New entry</p>
-            <h3 id="create-dialog-title">Add rental room</h3>
-
-            <form className="create-form" onSubmit={handleCreateRental}>
-              <div className="create-form-row">
-                <label className="create-form-grow">
-                  <span className="guest-search-label">Room</span>
-                  <select
-                    value={newRentalForm.roomId}
-                    onChange={(event) =>
-                      setNewRentalForm((currentForm) => ({
-                        ...currentForm,
-                        roomId: event.target.value,
-                      }))
-                    }
-                  >
-                    <option value="">Select a room</option>
-                    {availableRooms.map((room) => {
-                      const roomKey = room._id || room.id;
-                      return (
-                        <option key={roomKey} value={roomKey}>
-                          {room.number || room.name || roomKey}
-                        </option>
-                      );
-                    })}
-                  </select>
-                  {roomsError ? (
-                    <span className="form-error">{roomsError}</span>
-                  ) : null}
-                  {!roomsError &&
-                  rooms.length > 0 &&
-                  availableRooms.length === 0 ? (
-                    <span className="guest-section-copy">
-                      No available rooms — every room is currently rented.
-                    </span>
-                  ) : null}
-                  {!roomsError && rooms.length === 0 ? (
-                    <span className="guest-section-copy">
-                      No rooms yet — add one via the ⋮ menu.
-                    </span>
-                  ) : null}
-                </label>
-                <label>
-                  <span className="guest-search-label">Tenant ID</span>
-                  <input
-                    type="text"
-                    value={newRentalForm.tenantId}
-                    onChange={(event) =>
-                      setNewRentalForm((currentForm) => ({
-                        ...currentForm,
-                        tenantId: event.target.value,
-                      }))
-                    }
-                    placeholder="Optional"
-                  />
-                </label>
-              </div>
-
-              <div className="create-form-row">
-                <label className="create-form-grow">
-                  <span className="guest-search-label">Move-in date</span>
-                  <input
-                    type="date"
-                    value={newRentalForm.moveInDate}
-                    onChange={(event) =>
-                      setNewRentalForm((currentForm) => ({
-                        ...currentForm,
-                        moveInDate: event.target.value,
-                      }))
-                    }
-                    required
-                  />
-                </label>
-                <label>
-                  <span className="guest-search-label">Rent (USD)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={newRentalForm.rentAmount}
-                    onChange={(event) =>
-                      setNewRentalForm((currentForm) => ({
-                        ...currentForm,
-                        rentAmount: event.target.value,
-                      }))
-                    }
-                    placeholder="0.00"
-                    required
-                  />
-                </label>
-              </div>
-
-              <label>
-                <span className="guest-search-label">Due date</span>
-                <input
-                  type="date"
-                  value={newRentalForm.dueDate}
-                  onChange={(event) =>
-                    setNewRentalForm((currentForm) => ({
-                      ...currentForm,
-                      dueDate: event.target.value,
-                    }))
-                  }
-                  required
-                />
-              </label>
-
-              {createRentalError ? (
-                <p className="form-error">{createRentalError}</p>
+                <NativeSelectOption value="">
+                  Select a room
+                </NativeSelectOption>
+                {availableRooms.map((room) => {
+                  const roomKey = room._id || room.id;
+                  return (
+                    <NativeSelectOption key={roomKey} value={roomKey}>
+                      {room.number || room.name || roomKey}
+                    </NativeSelectOption>
+                  );
+                })}
+              </NativeSelect>
+              {roomsError ? (
+                <span className="text-sm text-destructive">{roomsError}</span>
               ) : null}
-
-              <div className="confirm-actions">
-                <button
-                  type="button"
-                  className="confirm-secondary"
-                  onClick={() => setShowCreateModal(false)}
-                  disabled={creatingRental}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="confirm-primary"
-                  disabled={creatingRental}
-                >
-                  {creatingRental ? "Saving..." : "Create"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
-
-      {showRoomModal ? (
-        <div
-          className="confirm-overlay"
-          role="presentation"
-          onClick={() => {
-            if (!creatingRoom) setShowRoomModal(false);
-          }}
-        >
-          <div
-            className="confirm-dialog create-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-room-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <p className="hero-kicker">New room</p>
-            <h3 id="create-room-dialog-title">Add room</h3>
-
-            <form className="create-form" onSubmit={handleCreateRoom}>
-              <label>
-                <span className="guest-search-label">Number</span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={newRoomForm.number}
-                  onChange={(event) =>
-                    setNewRoomForm((currentForm) => ({
-                      ...currentForm,
-                      number: event.target.value.replace(/\D/g, ""),
-                    }))
-                  }
-                  placeholder="e.g. Room 2"
-                  required
-                />
-              </label>
-
-              <label>
-                <span className="guest-search-label">Description</span>
-                <input
-                  type="text"
-                  value={newRoomForm.description}
-                  onChange={(event) =>
-                    setNewRoomForm((currentForm) => ({
-                      ...currentForm,
-                      description: event.target.value,
-                    }))
-                  }
-                  placeholder="e.g. Floor 1 room"
-                />
-              </label>
-
-              {createRoomError ? (
-                <p className="form-error">{createRoomError}</p>
+              {!roomsError &&
+              rooms.length > 0 &&
+              availableRooms.length === 0 ? (
+                <span className="text-sm text-muted-foreground">
+                  No available rooms — every room is currently rented.
+                </span>
               ) : null}
-
-              <div className="confirm-actions">
-                <button
-                  type="button"
-                  className="confirm-secondary"
-                  onClick={() => setShowRoomModal(false)}
-                  disabled={creatingRoom}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="confirm-primary"
-                  disabled={creatingRoom}
-                >
-                  {creatingRoom ? "Saving..." : "Add Room"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
-
-      {showEditModal ? (
-        <div
-          className="confirm-overlay"
-          role="presentation"
-          onClick={() => {
-            if (!savingRental) setShowEditModal(false);
-          }}
-        >
-          <div
-            className="confirm-dialog create-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <p className="hero-kicker">Edit entry</p>
-            <h3 id="edit-dialog-title">Edit rental room</h3>
-
-            <form className="create-form" onSubmit={handleUpdateRental}>
-              <div className="create-form-row create-form-row--three">
-                <label className="create-form-grow">
-                  <span className="guest-search-label">Room ID</span>
-                  <input
-                    type="text"
-                    value={editRentalForm.roomId}
-                    onChange={(event) =>
-                      setEditRentalForm((currentForm) => ({
-                        ...currentForm,
-                        roomId: event.target.value,
-                      }))
-                    }
-                    placeholder="e.g. Room A101"
-                  />
-                </label>
-                <label>
-                  <span className="guest-search-label">Room Number</span>
-                  <input
-                    type="text"
-                    value={editRentalForm.roomNumber}
-                    readOnly
-                    placeholder="—"
-                  />
-                </label>
-                <label>
-                  <span className="guest-search-label">Tenant ID</span>
-                  <input
-                    type="text"
-                    value={editRentalForm.tenantId}
-                    onChange={(event) =>
-                      setEditRentalForm((currentForm) => ({
-                        ...currentForm,
-                        tenantId: event.target.value,
-                      }))
-                    }
-                    placeholder="Optional"
-                  />
-                </label>
-              </div>
-
-              <div className="create-form-row">
-                <label className="create-form-grow">
-                  <span className="guest-search-label">Move-in date</span>
-                  <input
-                    type="date"
-                    value={editRentalForm.moveInDate}
-                    onChange={(event) =>
-                      setEditRentalForm((currentForm) => ({
-                        ...currentForm,
-                        moveInDate: event.target.value,
-                      }))
-                    }
-                    required
-                  />
-                </label>
-                <label>
-                  <span className="guest-search-label">Rent (USD)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={editRentalForm.rentAmount}
-                    onChange={(event) =>
-                      setEditRentalForm((currentForm) => ({
-                        ...currentForm,
-                        rentAmount: event.target.value,
-                      }))
-                    }
-                    placeholder="0.00"
-                    required
-                  />
-                </label>
-              </div>
-
-              <div className="create-form-row">
-                <label className="create-form-grow">
-                  <span className="guest-search-label">Move-out date</span>
-                  <input
-                    type="date"
-                    value={editRentalForm.moveOutDate}
-                    onChange={(event) =>
-                      setEditRentalForm((currentForm) => ({
-                        ...currentForm,
-                        moveOutDate: event.target.value,
-                      }))
-                    }
-                  />
-                </label>
-                <label>
-                  <span className="guest-search-label">Due date</span>
-                  <input
-                    type="date"
-                    value={editRentalForm.dueDate}
-                    onChange={(event) =>
-                      setEditRentalForm((currentForm) => ({
-                        ...currentForm,
-                        dueDate: event.target.value,
-                      }))
-                    }
-                    required
-                  />
-                </label>
-              </div>
-
-              {updateRentalError ? (
-                <p className="form-error">{updateRentalError}</p>
+              {!roomsError && rooms.length === 0 ? (
+                <span className="text-sm text-muted-foreground">
+                  No rooms yet — add one via the ⋮ menu.
+                </span>
               ) : null}
-
-              <div className="confirm-actions">
-                <button
-                  type="button"
-                  className="confirm-secondary"
-                  onClick={() => setShowEditModal(false)}
-                  disabled={savingRental}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="confirm-primary"
-                  disabled={savingRental}
-                >
-                  {savingRental ? "Saving..." : "Save"}
-                </button>
-              </div>
-            </form>
+            </FormField>
+            <FormField label="Tenant ID">
+              <Input
+                type="text"
+                value={newRentalForm.tenantId}
+                onChange={(event) =>
+                  setNewRentalForm((currentForm) => ({
+                    ...currentForm,
+                    tenantId: event.target.value,
+                  }))
+                }
+                placeholder="Optional"
+              />
+            </FormField>
+            <FormField label="Move-in date">
+              <Input
+                type="date"
+                value={newRentalForm.moveInDate}
+                onChange={(event) =>
+                  setNewRentalForm((currentForm) => ({
+                    ...currentForm,
+                    moveInDate: event.target.value,
+                  }))
+                }
+                required
+              />
+            </FormField>
+            <FormField label="Rent (USD)">
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={newRentalForm.rentAmount}
+                onChange={(event) =>
+                  setNewRentalForm((currentForm) => ({
+                    ...currentForm,
+                    rentAmount: event.target.value,
+                  }))
+                }
+                placeholder="0.00"
+                required
+              />
+            </FormField>
+            <FormField label="Due date" className="sm:col-span-2">
+              <Input
+                type="date"
+                value={newRentalForm.dueDate}
+                onChange={(event) =>
+                  setNewRentalForm((currentForm) => ({
+                    ...currentForm,
+                    dueDate: event.target.value,
+                  }))
+                }
+                required
+              />
+            </FormField>
           </div>
-        </div>
-      ) : null}
+
+          <FormError>{createRentalError}</FormError>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowCreateModal(false)}
+              disabled={creatingRental}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={creatingRental}>
+              {creatingRental ? "Saving..." : "Create"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </AppDialog>
+
+      <AppDialog
+        open={showRoomModal}
+        onClose={() => setShowRoomModal(false)}
+        busy={creatingRoom}
+        title="Add room"
+      >
+        <form className="flex flex-col gap-4" onSubmit={handleCreateRoom}>
+          <FormField label="Number">
+            <Input
+              type="text"
+              inputMode="numeric"
+              value={newRoomForm.number}
+              onChange={(event) =>
+                setNewRoomForm((currentForm) => ({
+                  ...currentForm,
+                  number: event.target.value.replace(/\D/g, ""),
+                }))
+              }
+              placeholder="e.g. 2"
+              required
+            />
+          </FormField>
+
+          <FormField label="Description">
+            <Input
+              type="text"
+              value={newRoomForm.description}
+              onChange={(event) =>
+                setNewRoomForm((currentForm) => ({
+                  ...currentForm,
+                  description: event.target.value,
+                }))
+              }
+              placeholder="e.g. Floor 1 room"
+            />
+          </FormField>
+
+          <FormError>{createRoomError}</FormError>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowRoomModal(false)}
+              disabled={creatingRoom}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={creatingRoom}>
+              {creatingRoom ? "Saving..." : "Add Room"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </AppDialog>
+
+      <AppDialog
+        open={showEditModal}
+        onClose={() => setShowEditModal(false)}
+        busy={savingRental}
+        title="Edit rental room"
+        className="sm:max-w-2xl"
+      >
+        <form className="flex flex-col gap-4" onSubmit={handleUpdateRental}>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <FormField label="Room ID">
+              <Input
+                type="text"
+                value={editRentalForm.roomId}
+                onChange={(event) =>
+                  setEditRentalForm((currentForm) => ({
+                    ...currentForm,
+                    roomId: event.target.value,
+                  }))
+                }
+                placeholder="e.g. Room A101"
+              />
+            </FormField>
+            <FormField label="Room Number">
+              <Input
+                type="text"
+                value={editRentalForm.roomNumber}
+                readOnly
+                placeholder="—"
+                className="bg-muted"
+              />
+            </FormField>
+            <FormField label="Tenant ID">
+              <Input
+                type="text"
+                value={editRentalForm.tenantId}
+                onChange={(event) =>
+                  setEditRentalForm((currentForm) => ({
+                    ...currentForm,
+                    tenantId: event.target.value,
+                  }))
+                }
+                placeholder="Optional"
+              />
+            </FormField>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Move-in date">
+              <Input
+                type="date"
+                value={editRentalForm.moveInDate}
+                onChange={(event) =>
+                  setEditRentalForm((currentForm) => ({
+                    ...currentForm,
+                    moveInDate: event.target.value,
+                  }))
+                }
+                required
+              />
+            </FormField>
+            <FormField label="Rent (USD)">
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={editRentalForm.rentAmount}
+                onChange={(event) =>
+                  setEditRentalForm((currentForm) => ({
+                    ...currentForm,
+                    rentAmount: event.target.value,
+                  }))
+                }
+                placeholder="0.00"
+                required
+              />
+            </FormField>
+            <FormField label="Move-out date">
+              <Input
+                type="date"
+                value={editRentalForm.moveOutDate}
+                onChange={(event) =>
+                  setEditRentalForm((currentForm) => ({
+                    ...currentForm,
+                    moveOutDate: event.target.value,
+                  }))
+                }
+              />
+            </FormField>
+            <FormField label="Due date">
+              <Input
+                type="date"
+                value={editRentalForm.dueDate}
+                onChange={(event) =>
+                  setEditRentalForm((currentForm) => ({
+                    ...currentForm,
+                    dueDate: event.target.value,
+                  }))
+                }
+                required
+              />
+            </FormField>
+          </div>
+
+          <FormError>{updateRentalError}</FormError>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowEditModal(false)}
+              disabled={savingRental}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={savingRental}>
+              {savingRental ? "Saving..." : "Save"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </AppDialog>
     </DashboardLayout>
   );
 }

@@ -3,11 +3,11 @@
 ## What Works
 
 - **Authentication**: Login flow (JWT), logout with confirm dialog, protected routes, stored session in localStorage.
-  - **Login screen is a split-screen auth layout** (`/login`): branded visual panel on the left (`.auth-visual` — brand mark, headline, product-preview mock with status chips, feature pills) and the sign-in card on the right (`.auth-form-panel` → `.login-form`: email + password with show/hide toggle, inline `role="alert"` error, gradient primary CTA). Stacks to one column at ≤900px (preview hidden); feature pills hidden when the viewport is shorter than 800px.
-- **Dashboard shell**: Sidebar navigation (Monetary Contribution, Rental Rooms, Reservations, Reports, Settings), navbar with user + logout, footer.
+  - Split-screen auth layout on `/login`.
+- **Dashboard shell**: Sidebar navigation (Monetary Contribution, Rental Rooms, Reservations, Reports, Settings), collapsible shadcn sidebar with user + logout, header with theme toggle, footer.
 - **Monetary Contribution page** (`/dashboard`): list + pagination, search, status filter, create, update status, delete, toast/confirm. (Pre-existing; working.)
 - **Rental Rooms page** (`/dashboard/rentals`) — newly added:
-  - List with search, status filter (`?status=`), month filter (`?month=YYYY-MM`), pagination. Filter bar is a responsive flex container (wrapping, stretching items, no horizontal scroll).
+  - List with search, status filter (`?status=`), month filter (`?month=YYYY-MM`), pagination.
   - Stats strip (Total Rentals, Collected Rent, Expected Rent, Outstanding Rent, Paid, Pending, Overdue).
   - Create / Edit / Delete, Record Payment (`→ paid`), Refresh Status (real-time).
   - Manual status change: Status cell is a button → dropdown (Pending / Unpaid / Paid). `Pending`/`Unpaid` → `updateRentalStatus` (`PUT /rentals/:id/status`) with `{ status }`. **`Paid` → `recordRentalPayment` (`POST /rentals/:id/payments`) with `{ amount, paymentDate }`** — amount from `rentAmount`; `paymentDate` from the month filter (or current month) + dueDate day (or today).
@@ -15,16 +15,16 @@
 
   - Confirm dialogs and toast notifications.
   - Handles populated `roomId`/`tenantId` objects safely via `formatReference()`.
-  - Popup menus (row actions, status chip) stay on-screen via `useMenuInViewport` (`src/lib/popupMenu.js`): anchored to the trigger button, right-edge aligned, flip **above** when the button is too low, clamped to the viewport.
 
 - **Settings & Dark Mode**:
   - `ThemeProvider` and `useTheme` context supporting `light`, `dark`, and `system` preferences with persistence in `localStorage` (`phoenix_theme`).
   - Comprehensive dark mode theme styling with deep atmospheric slate/teal surfaces, elevated cards, translucent borders, and high-contrast tables.
   - Interactive Settings page (`/dashboard/settings`) with selectable theme cards (Light, Dark, System) and account/workspace info.
-  - Quick theme toggle button in the vertical sidebar account section for 1-click switching.
+  - Quick theme toggle button in the header for 1-click switching.
 - **Projects**:
   - Project list page (`/dashboard/projects`): searchable by name or ID, status filter, creation modal, responsive card.
   - Project details page (`/dashboard/projects/:id`): accessed by tapping any project item or name link; displays full project scope, task list, team members, metadata grid, and system identifiers with a back link to project list.
+- **Download Poster** (`/dashboard/posters`, roles `Admin`/`media`): folder browser, scan options, start/stop, live log. Uses API `/posters/*`; role read from `GET /profile` (login does not return it).
 - **Placeholder pages**: Reservations and Reports render a simple placeholder card.
 - **Build**: `npm run build` passes (Vite/Rolldown). `npm run lint` passes with 0 errors.
 
