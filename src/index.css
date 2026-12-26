@@ -1,31 +1,121 @@
 @import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
-@import "@heroui/styles";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-heading: var(--font-sans);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
 
 :root {
-  font-family: "Space Grotesk", sans-serif;
-  color: #0f172a;
-  background-color: #f8f4e8;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
+  --background: #faf8f2;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f0ea;
+  --secondary-foreground: #0f172a;
+  --muted: #f3f1ea;
+  --muted-foreground: #596579;
+  --accent: #e6f2ef;
+  --accent-foreground: #0b4f4a;
+  --destructive: #dc2626;
+  --border: #e6e2d6;
+  --input: #d9d5c8;
+  --ring: #0f766e;
+  --radius: 0.625rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #334155;
+  --sidebar-primary: #0f766e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6f2ef;
+  --sidebar-accent-foreground: #0b4f4a;
+  --sidebar-border: #e6e2d6;
+  --sidebar-ring: #0f766e;
 }
 
-body {
-  margin: 0;
-  min-height: 100svh;
+.dark {
+  color-scheme: dark;
+  --background: #0f1115;
+  --foreground: #e7e9ee;
+  --card: #171a21;
+  --card-foreground: #e7e9ee;
+  --popover: #1e222b;
+  --popover-foreground: #e7e9ee;
+  --primary: #3ecfb6;
+  --primary-foreground: #06231e;
+  --secondary: #232833;
+  --secondary-foreground: #e7e9ee;
+  --muted: #20242d;
+  --muted-foreground: #9ea6b6;
+  --accent: #1b3133;
+  --accent-foreground: #8eead9;
+  --destructive: #f87171;
+  --border: #2a2f3a;
+  --input: #3a4150;
+  --ring: #3ecfb6;
+  --sidebar: #13151b;
+  --sidebar-foreground: #c2c8d4;
+  --sidebar-primary: #3ecfb6;
+  --sidebar-primary-foreground: #06231e;
+  --sidebar-accent: #1b3133;
+  --sidebar-accent-foreground: #8eead9;
+  --sidebar-border: #252a34;
+  --sidebar-ring: #3ecfb6;
 }
 
-#root {
-  min-height: 100svh;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-button,
-input {
-  font-family: inherit;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    min-height: 100svh;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }

@@ -13,12 +13,14 @@ Browser → React Router → Pages → Services (fetch + JWT) → Express API
 ```
 src/
   assets/         Static images
-  components/     Shared UI (DashboardLayout, ProtectedRoute, LoginForm, HeroPanel)
-  lib/            Utilities (toast queue, viewport-aware popup-menu hook)
-  pages/          Route-level pages (LoginPage, DashboardPage, RentalsPage, …)
-  services/       API client functions (auth.js, guests.js, rentals.js)
+  components/     App components; components/ui = shadcn-generated primitives
+  context/        ThemeContext
+  hooks/          use-mobile (shadcn sidebar)
+  lib/            toast wrapper, cn utility
+  pages/          Route-level pages (lazy-loaded)
+  services/       API client functions
   App.jsx         Route definitions
-  main.jsx        App entry point (StrictMode + BrowserRouter + HeroUI Toast)
+  main.jsx        Providers (Theme, Tooltip, Router) + Toaster
 ```
 
 ## Key Patterns
@@ -26,10 +28,6 @@ src/
 ### 1. Protected Routing
 
 `ProtectedRoute` wraps dashboard pages and checks `hasAccessToken()`. Redirects to `/login` if no access token or refresh token exists. If the access token is expired, `hasRefreshToken()` allows the route to render while `authFetch` automatically renews the token.
-
-### 1b. Split-screen auth layout (login)
-
-`LoginPage` renders `<main class="auth-page">` = CSS grid `1.05fr 0.95fr` with `HeroPanel` (visual column, `.auth-visual`) + `<section class="auth-form-panel">` wrapping `LoginForm`. The visual column is a branded deep-teal panel (`#0f766e → #0c4a6e`) containing a **pure-CSS product-preview mock** (reuses `.status-chip` variants for the rental rows) — no image assets beyond `assets/hero.png` used as the brand mark. Both columns are presentational only; all auth logic stays in `LoginPage`/`auth.js`.
 
 ### 2. Services Layer & Automatic Token Renewal (`authFetch`)
 
@@ -49,14 +47,14 @@ Used by both `DashboardPage` (guests) and `RentalsPage`. Each implements:
 - **State**: `data` array, `total`, `loading`, `error`, `searchTerm`, filters, `page`, open popup menu id, confirm action, busy ids, and create/edit modal state + forms.
 - **Effects**: a `useEffect` keyed on `[page, filters]` that fetches with an `active` flag for cleanup.
 - **Memorized filtering**: `useMemo` for search-filtered rows.
-- **Table**: sticky-header `<table>` inside a scrollable `.guest-table-wrap`.
-- **Row actions**: a 3-dot `guest-menu-trigger` opening a portal-based popup menu (`guest-menu`) kept inside the viewport via `useMenuInViewport` (`src/lib/popupMenu.js`), with an outside-click handler.
-- **Modals**: `confirm-overlay` + `confirm-dialog` for confirm; `create-dialog` for create/edit forms.
-- **Toasts**: `toast.success/danger/info` from `src/lib/toast.js` (custom HeroUI queue).
+- **Table**: shadcn `Table` inside a `Card`.
+- **Row actions**: `RowActions` (non-modal `DropdownMenu`, so items can open dialogs).
+- **Modals**: `AppDialog` for forms (locked while `busy`), `ConfirmDialog` for confirmations.
+- **Toasts**: `toast.success/danger/info` from `src/lib/toast.js` (Sonner).
 
 ### 4. Empty / Error / Loading states
 
-Render conditional paragraphs: `Loading...`, `No records found.`, `No records match your filters.`, or `form-error` message.
+`ListState` renders skeletons, an `Alert` for errors, or an `Empty` panel with the page-specific message.
 
 ### 5. Stats strip (Rentals only)
 

@@ -12,7 +12,7 @@ A React-based front-end admin dashboard for managing monetary contributions, ren
 - **Monetary Contribution (Dashboard page)**: View, search, filter, create, update status, and delete contributions (list with pagination).
 - **Rental Rooms (newest)**: Manage rental room records — list with filters (status, month), create, edit, delete, record payments, refresh real-time status, and an overview stats strip.
 - **Reservations / Reports / Settings**: Placeholder pages (not yet implemented).
-- **Toast notifications** and **confirm dialogs** for actions (HeroUI + custom).
+- **Toast notifications** and **confirm dialogs** for actions (shadcn/ui).
 - **Pagination**: 10 records per page for rentals; 25 for guests.
 
 ## Scope

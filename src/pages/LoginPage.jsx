@@ -21,9 +21,9 @@ function LoginPage() {
   };
 
   return (
-    <main className="auth-page">
+    <main className="grid min-h-svh md:grid-cols-[1.05fr_0.95fr]">
       <HeroPanel />
-      <section className="auth-form-panel">
+      <section className="flex items-center justify-center p-4 md:p-10">
         <LoginForm onLogin={handleLogin} />
       </section>
     </main>

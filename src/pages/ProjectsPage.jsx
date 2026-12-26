@@ -1,5 +1,29 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { PlusIcon } from "lucide-react";
+import AppDialog from "@/components/AppDialog";
+import FormError from "@/components/FormError";
+import FormField from "@/components/FormField";
+import ListState from "@/components/ListState";
+import PaginationBar from "@/components/PaginationBar";
+import StatusBadge from "@/components/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 import DashboardLayout from "../components/DashboardLayout";
 import { toast } from "../lib/toast";
 import { getAccessToken } from "../services/auth";
@@ -19,15 +43,6 @@ function formatDate(value) {
 function formatStatus(status) {
   if (!status) return "-";
   return status.charAt(0).toUpperCase() + status.slice(1);
-}
-
-function statusChipClass(status) {
-  if (status === "pending") return "status-chip status-chip--pending";
-  if (status === "active" || status === "ongoing")
-    return "status-chip status-chip--paid";
-  if (status === "completed") return "status-chip status-chip--paid";
-  if (status === "overdue") return "status-chip status-chip--overdue";
-  return "status-chip";
 }
 
 function ProjectsPage() {
@@ -178,97 +193,95 @@ function ProjectsPage() {
   };
 
   return (
-    <DashboardLayout title="Projects" footerNote="Project management panel">
-      <section
-        className="dashboard-card"
-        style={{ display: "flex", flexDirection: "column" }}
-      >
-        <div className="card-title-row" style={{ marginBottom: "20px" }}>
-          <div>
-            <h2>Project List</h2>
-            <p className="hero-subtext">
-              Track and manage projects, scopes, and team assignments.
-            </p>
+    <DashboardLayout
+      title="Projects"
+      description="Track and manage projects, scopes, and team assignments."
+      footerNote="Project management panel"
+      actions={
+        <Button
+          type="button"
+          onClick={() => {
+            setCreateProjectError("");
+            setShowCreateModal(true);
+          }}
+        >
+          <PlusIcon data-icon="inline-start" />
+          Add Project
+        </Button>
+      }
+    >
+      <Card>
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_auto]">
+            <FormField label="Search">
+              <Input
+                type="text"
+                placeholder="Search by name or project ID..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </FormField>
+
+            <FormField label="Status">
+              <NativeSelect
+                className="w-full"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <NativeSelectOption value="all">
+                  All statuses
+                </NativeSelectOption>
+                <NativeSelectOption value="pending">
+                  Pending
+                </NativeSelectOption>
+                <NativeSelectOption value="active">Active</NativeSelectOption>
+                <NativeSelectOption value="completed">
+                  Completed
+                </NativeSelectOption>
+              </NativeSelect>
+            </FormField>
+
+            <Button type="button" variant="outline" onClick={clearFilters}>
+              Clear Filter
+            </Button>
           </div>
-          <button
-            type="button"
-            className="add-contribution-btn"
-            onClick={() => {
-              setCreateProjectError("");
-              setShowCreateModal(true);
-            }}
-          >
-            + Add Project
-          </button>
-        </div>
 
-        <div className="rental-filters" style={{ marginBottom: "20px" }}>
-          <label className="guest-search">
-            <span className="guest-search-label">Search</span>
-            <input
-              type="text"
-              placeholder="Search by name or project ID..."
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setPage(1);
-              }}
-            />
-          </label>
+          <ListState
+            loading={loadingProjects}
+            loadingLabel="Loading projects..."
+            error={projectsError}
+            emptyMessage={
+              filteredProjects.length === 0 ? "No projects found." : ""
+            }
+          />
 
-          <label className="guest-search guest-status-filter">
-            <span className="guest-search-label">Status</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="active">Active</option>
-              <option value="completed">Completed</option>
-            </select>
-          </label>
-
-          <button
-            type="button"
-            className="clear-filter-btn"
-            onClick={clearFilters}
-          >
-            Clear Filter
-          </button>
-        </div>
-
-        {loadingProjects ? <p>Loading projects...</p> : null}
-
-        {projectsError ? <p className="form-error">{projectsError}</p> : null}
-
-        {!loadingProjects && !projectsError && filteredProjects.length === 0 ? (
-          <p>No projects found.</p>
-        ) : null}
-
-        {!loadingProjects && !projectsError && filteredProjects.length > 0 ? (
-          <>
-            <div className="guest-table-wrap">
-              <table className="guest-table guest-table--rentals">
-                <thead>
-                  <tr>
-                    <th>Project ID</th>
-                    <th>Project Name</th>
-                    <th>Created Date</th>
-                    <th>Updated Date</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
+          {!loadingProjects &&
+          !projectsError &&
+          filteredProjects.length > 0 ? (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Project ID</TableHead>
+                    <TableHead>Project Name</TableHead>
+                    <TableHead>Created Date</TableHead>
+                    <TableHead>Updated Date</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {filteredProjects.map((project) => {
                     const projectId = project._id || project.id;
                     return (
-                      <tr
+                      <TableRow
                         key={projectId}
-                        className="project-row-clickable"
+                        className="cursor-pointer outline-none focus-visible:bg-muted"
                         onClick={() =>
                           navigate(`/dashboard/projects/${projectId}`)
                         }
@@ -279,195 +292,153 @@ function ProjectsPage() {
                           }
                         }}
                       >
-                        <td>
-                          <code
-                            className="system-info-val"
-                            style={{ fontSize: "0.84rem" }}
-                          >
+                        <TableCell>
+                          <code className="font-mono text-xs text-muted-foreground">
                             {projectId || "-"}
                           </code>
-                        </td>
-                        <td>
+                        </TableCell>
+                        <TableCell>
                           <Link
                             to={`/dashboard/projects/${projectId}`}
-                            className="project-name-link"
+                            className="font-semibold hover:underline"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <strong>{project.name || "-"}</strong>
+                            {project.name || "-"}
                           </Link>
-                        </td>
-                        <td>{formatDate(project.createdAt)}</td>
-                        <td>{formatDate(project.updatedAt)}</td>
-                        <td>
-                          <span className={statusChipClass(project.status)}>
+                        </TableCell>
+                        <TableCell>{formatDate(project.createdAt)}</TableCell>
+                        <TableCell>{formatDate(project.updatedAt)}</TableCell>
+                        <TableCell>
+                          <StatusBadge status={project.status}>
                             {formatStatus(project.status)}
-                          </span>
-                        </td>
-                      </tr>
+                          </StatusBadge>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
 
-            <div className="pagination">
-              <button
-                type="button"
-                className="pagination-btn"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
+              <PaginationBar
+                summary={`Page ${page} of ${totalPages}`}
+                previousDisabled={page <= 1}
+                nextDisabled={page >= totalPages}
+                onPrevious={() => setPage((p) => p - 1)}
+                onNext={() => setPage((p) => p + 1)}
+              />
+            </>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <AppDialog
+        open={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        busy={creatingProject}
+        title="Create Project"
+      >
+        <form className="flex flex-col gap-4" onSubmit={handleCreateProject}>
+          <FormField label="Project Name *">
+            <Input
+              type="text"
+              value={newProjectForm.name}
+              onChange={(e) =>
+                setNewProjectForm((prev) => ({
+                  ...prev,
+                  name: e.target.value,
+                }))
+              }
+              placeholder="e.g. Created Project new112"
+              required
+            />
+          </FormField>
+
+          <FormField label="Description">
+            <Input
+              type="text"
+              value={newProjectForm.description}
+              onChange={(e) =>
+                setNewProjectForm((prev) => ({
+                  ...prev,
+                  description: e.target.value,
+                }))
+              }
+              placeholder="e.g. test"
+            />
+          </FormField>
+
+          <FormField label="Project Scope (one item per line)">
+            <Textarea
+              rows={3}
+              value={newProjectForm.scopeText}
+              onChange={(e) =>
+                setNewProjectForm((prev) => ({
+                  ...prev,
+                  scopeText: e.target.value,
+                }))
+              }
+              placeholder={"-testing new version\n-update new version"}
+            />
+          </FormField>
+
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+            <FormField label="Initial Member (User ID)">
+              <Input
+                type="text"
+                value={newProjectForm.memberUser}
+                onChange={(e) =>
+                  setNewProjectForm((prev) => ({
+                    ...prev,
+                    memberUser: e.target.value,
+                  }))
+                }
+                placeholder="e.g. 667c37eb6bb65f95c11e2418"
+              />
+            </FormField>
+
+            <FormField label="Role">
+              <NativeSelect
+                className="w-full"
+                value={newProjectForm.memberRole}
+                onChange={(e) =>
+                  setNewProjectForm((prev) => ({
+                    ...prev,
+                    memberRole: e.target.value,
+                  }))
+                }
               >
-                Previous
-              </button>
-              <span className="pagination-info">
-                Page {page} of {totalPages}
-              </span>
-              <button
-                type="button"
-                className="pagination-btn"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </button>
-            </div>
-          </>
-        ) : null}
-      </section>
-
-      {/* Create Project Modal */}
-      {showCreateModal ? (
-        <div
-          className="confirm-overlay"
-          role="presentation"
-          onClick={() => {
-            if (!creatingProject) {
-              setShowCreateModal(false);
-            }
-          }}
-        >
-          <div
-            className="confirm-dialog create-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-project-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <p className="hero-kicker">New Project</p>
-            <h3 id="create-project-title">Create Project</h3>
-
-            <form className="create-form" onSubmit={handleCreateProject}>
-              <label>
-                <span className="guest-search-label">Project Name *</span>
-                <input
-                  type="text"
-                  value={newProjectForm.name}
-                  onChange={(e) =>
-                    setNewProjectForm((prev) => ({
-                      ...prev,
-                      name: e.target.value,
-                    }))
-                  }
-                  placeholder="e.g. Created Project new112"
-                  required
-                />
-              </label>
-
-              <label>
-                <span className="guest-search-label">Description</span>
-                <input
-                  type="text"
-                  value={newProjectForm.description}
-                  onChange={(e) =>
-                    setNewProjectForm((prev) => ({
-                      ...prev,
-                      description: e.target.value,
-                    }))
-                  }
-                  placeholder="e.g. test"
-                />
-              </label>
-
-              <label>
-                <span className="guest-search-label">
-                  Project Scope (one item per line)
-                </span>
-                <textarea
-                  rows={3}
-                  value={newProjectForm.scopeText}
-                  onChange={(e) =>
-                    setNewProjectForm((prev) => ({
-                      ...prev,
-                      scopeText: e.target.value,
-                    }))
-                  }
-                  placeholder={"-testing new version\n-update new version"}
-                />
-              </label>
-
-              <div className="create-form-row">
-                <label className="create-form-grow">
-                  <span className="guest-search-label">
-                    Initial Member (User ID)
-                  </span>
-                  <input
-                    type="text"
-                    value={newProjectForm.memberUser}
-                    onChange={(e) =>
-                      setNewProjectForm((prev) => ({
-                        ...prev,
-                        memberUser: e.target.value,
-                      }))
-                    }
-                    placeholder="e.g. 667c37eb6bb65f95c11e2418"
-                  />
-                </label>
-
-                <label>
-                  <span className="guest-search-label">Role</span>
-                  <select
-                    value={newProjectForm.memberRole}
-                    onChange={(e) =>
-                      setNewProjectForm((prev) => ({
-                        ...prev,
-                        memberRole: e.target.value,
-                      }))
-                    }
-                  >
-                    <option value="developer">Developer</option>
-                    <option value="manager">Manager</option>
-                    <option value="designer">Designer</option>
-                    <option value="tester">Tester</option>
-                    <option value="lead">Lead</option>
-                  </select>
-                </label>
-              </div>
-
-              {createProjectError ? (
-                <p className="form-error">{createProjectError}</p>
-              ) : null}
-
-              <div className="confirm-actions">
-                <button
-                  type="button"
-                  className="confirm-secondary"
-                  onClick={() => setShowCreateModal(false)}
-                  disabled={creatingProject}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="confirm-primary"
-                  disabled={creatingProject}
-                >
-                  {creatingProject ? "Creating..." : "Create Project"}
-                </button>
-              </div>
-            </form>
+                <NativeSelectOption value="developer">
+                  Developer
+                </NativeSelectOption>
+                <NativeSelectOption value="manager">
+                  Manager
+                </NativeSelectOption>
+                <NativeSelectOption value="designer">
+                  Designer
+                </NativeSelectOption>
+                <NativeSelectOption value="tester">Tester</NativeSelectOption>
+                <NativeSelectOption value="lead">Lead</NativeSelectOption>
+              </NativeSelect>
+            </FormField>
           </div>
-        </div>
-      ) : null}
+
+          <FormError>{createProjectError}</FormError>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowCreateModal(false)}
+              disabled={creatingProject}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={creatingProject}>
+              {creatingProject ? "Creating..." : "Create Project"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </AppDialog>
     </DashboardLayout>
   );
 }

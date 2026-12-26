@@ -1,7 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useState } from "react";
+import { PlusIcon } from "lucide-react";
+import AppDialog from "@/components/AppDialog";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import FormError from "@/components/FormError";
+import FormField from "@/components/FormField";
+import ListState from "@/components/ListState";
+import PaginationBar from "@/components/PaginationBar";
+import RowActions from "@/components/RowActions";
+import StatusBadge from "@/components/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { DialogFooter } from "@/components/ui/dialog";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { toast } from "../lib/toast";
-import { useMenuInViewport } from "../lib/popupMenu";
 import DashboardLayout from "../components/DashboardLayout";
 import { getAccessToken } from "../services/auth";
 import {
@@ -13,15 +37,11 @@ import {
 
 function DashboardPage() {
   const pageSize = 25;
-  const actionAreaRef = useRef(null);
-  const popupMenuRef = useRef(null);
   const [guests, setGuests] = useState([]);
   const [loadingGuests, setLoadingGuests] = useState(true);
   const [guestsError, setGuestsError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [openMenuId, setOpenMenuId] = useState("");
-  useMenuInViewport(popupMenuRef, actionAreaRef, Boolean(openMenuId));
   const [updatingGuestId, setUpdatingGuestId] = useState("");
   const [deletingGuestId, setDeletingGuestId] = useState("");
   const [confirmAction, setConfirmAction] = useState(null);
@@ -74,27 +94,6 @@ function DashboardPage() {
     };
   }, [page]);
 
-  useEffect(() => {
-    if (!openMenuId) return undefined;
-
-    const handlePointerDown = (event) => {
-      if (
-        !actionAreaRef.current?.contains(event.target) &&
-        !popupMenuRef.current?.contains(event.target)
-      ) {
-        setOpenMenuId("");
-      }
-    };
-
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("touchstart", handlePointerDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("touchstart", handlePointerDown);
-    };
-  }, [openMenuId]);
-
   const statusOptions = useMemo(() => {
     const statuses = new Set(
       guests.map((guest) => guest.status).filter(Boolean),
@@ -143,7 +142,6 @@ function DashboardPage() {
             : guest,
         ),
       );
-      setOpenMenuId("");
       setConfirmAction(null);
       toast.success("Monetary contribution updated successfully.");
     } catch (error) {
@@ -164,7 +162,6 @@ function DashboardPage() {
       setGuests((currentGuests) =>
         currentGuests.filter((guest) => (guest._id || guest.id) !== guestId),
       );
-      setOpenMenuId("");
       setConfirmAction(null);
       toast.success("Monetary contribution deleted successfully.");
 
@@ -242,453 +239,313 @@ function DashboardPage() {
     }).format(numericAmount);
   };
 
+  const emptyMessage =
+    guests.length === 0
+      ? "No monetary contributions found."
+      : filteredGuests.length === 0
+        ? "No monetary contributions match your search."
+        : "";
+
+  const isConfirmBusy =
+    Boolean(confirmAction) &&
+    (updatingGuestId === confirmAction.guestId ||
+      deletingGuestId === confirmAction.guestId);
+
   return (
-    <DashboardLayout title="Dashboard" footerNote="Guest operations panel">
-      <section className="dashboard-card">
-        <div className="card-title-row">
-          <h2>Monetary Contribution</h2>
-          <button
-            type="button"
-            className="add-contribution-btn"
-            onClick={() => setShowCreateModal(true)}
-          >
-            Add Contribution
-          </button>
-        </div>
-
-        <section className="guest-section">
-          <div className="guest-section-header">
-            <h3>Monetary Contribution List</h3>
-            <p className="guest-section-copy">
-              Search monetary contributions by name, location, or status.
-            </p>
-          </div>
-
-          <div className="guest-filters">
-            <label className="guest-search">
-              <span className="guest-search-label">Search</span>
-              <input
+    <DashboardLayout
+      title="Monetary Contribution"
+      description="Search monetary contributions by name, location, or status."
+      footerNote="Guest operations panel"
+      actions={
+        <Button type="button" onClick={() => setShowCreateModal(true)}>
+          <PlusIcon data-icon="inline-start" />
+          Add Contribution
+        </Button>
+      }
+    >
+      <Card>
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+            <FormField label="Search">
+              <Input
                 type="search"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
                 placeholder="Search contributions"
               />
-            </label>
+            </FormField>
 
-            <label className="guest-search guest-status-filter">
-              <span className="guest-search-label">Status</span>
-              <select
+            <FormField label="Status">
+              <NativeSelect
+                className="w-full"
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value)}
               >
                 {statusOptions.map((status) => (
-                  <option key={status} value={status}>
+                  <NativeSelectOption key={status} value={status}>
                     {status === "all" ? "All statuses" : formatStatus(status)}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
-            </label>
+              </NativeSelect>
+            </FormField>
           </div>
 
-          {loadingGuests ? <p>Loading guests...</p> : null}
-
-          {guestsError ? <p className="form-error">{guestsError}</p> : null}
-
-          {!loadingGuests && !guestsError && guests.length === 0 ? (
-            <p>No monetary contributions found.</p>
-          ) : null}
-
-          {!loadingGuests &&
-          !guestsError &&
-          guests.length > 0 &&
-          filteredGuests.length === 0 ? (
-            <p>No monetary contributions match your search.</p>
-          ) : null}
+          <ListState
+            loading={loadingGuests}
+            loadingLabel="Loading guests..."
+            error={guestsError}
+            emptyMessage={emptyMessage}
+          />
 
           {!loadingGuests && !guestsError && filteredGuests.length > 0 ? (
             <>
-              <div className="guest-table-wrap">
-                <table className="guest-table">
-                  <thead>
-                    <tr>
-                      <th>Name</th>
-                      <th>Location</th>
-                      <th>Amount</th>
-                      <th>Status</th>
-                      <th>Created At</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredGuests.map((guest, index) => {
-                      const key = guest._id || guest.id || index;
-                      const isMenuOpen = openMenuId === key;
-                      const nextStatus =
-                        guest.status === "settled"
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Created At</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredGuests.map((guest, index) => {
+                    const key = guest._id || guest.id || index;
+                    const nextStatus =
+                      guest.status === "settled"
+                        ? "outgoing"
+                        : guest.status === "incoming"
                           ? "outgoing"
-                          : guest.status === "incoming"
-                            ? "outgoing"
-                            : "settled";
-                      const menuLabel =
-                        guest.status === "settled"
-                          ? "Mark as outgoing"
-                          : "Mark as settled";
+                          : "settled";
+                    const menuLabel =
+                      guest.status === "settled"
+                        ? "Mark as outgoing"
+                        : "Mark as settled";
+                    const isBusy =
+                      updatingGuestId === key || deletingGuestId === key;
 
-                      return (
-                        <tr key={key}>
-                          <td>
-                            <span
-                              className={
-                                guest.status === "settled"
-                                  ? "guest-name guest-name--settled"
-                                  : "guest-name"
+                    return (
+                      <TableRow key={key}>
+                        <TableCell
+                          className={
+                            guest.status === "settled"
+                              ? "font-medium text-muted-foreground line-through"
+                              : "font-medium"
+                          }
+                        >
+                          {guest.guestName || "Unnamed Guest"}
+                        </TableCell>
+                        <TableCell>{guest.guestLocation || "-"}</TableCell>
+                        <TableCell className="tabular-nums">
+                          {formatAmount(guest.amount, guest.currency)}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={guest.status}>
+                            {formatStatus(guest.status)}
+                          </StatusBadge>
+                        </TableCell>
+                        <TableCell>
+                          {guest.createdAt
+                            ? new Date(guest.createdAt).toLocaleString()
+                            : "-"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <RowActions
+                            label="Open guest actions"
+                            disabled={isBusy}
+                          >
+                            <DropdownMenuItem
+                              onSelect={() =>
+                                setConfirmAction({
+                                  actionType: "status",
+                                  guestId: key,
+                                  guestName: guest.guestName || "this guest",
+                                  nextStatus,
+                                  menuLabel,
+                                })
                               }
                             >
-                              {guest.guestName || "Unnamed Guest"}
-                            </span>
-                          </td>
-                          <td>{guest.guestLocation || "-"}</td>
-                          <td>{formatAmount(guest.amount, guest.currency)}</td>
-                          <td>
-                            <span
-                              className={
-                                guest.status === "settled"
-                                  ? "status-chip status-chip--settled"
-                                  : "status-chip"
+                              {menuLabel}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onSelect={() =>
+                                setConfirmAction({
+                                  actionType: "delete",
+                                  guestId: key,
+                                  guestName:
+                                    guest.guestName || "this contribution",
+                                  menuLabel: "Delete",
+                                })
                               }
                             >
-                              {formatStatus(guest.status)}
-                            </span>
-                          </td>
-                          <td>
-                            {guest.createdAt
-                              ? new Date(guest.createdAt).toLocaleString()
-                              : "-"}
-                          </td>
-                          <td>
-                            <div className="guest-actions">
-                              <button
-                                ref={isMenuOpen ? actionAreaRef : null}
-                                type="button"
-                                className="guest-menu-trigger"
-                                aria-label="Open guest actions"
-                                aria-expanded={isMenuOpen}
-                                disabled={
-                                  updatingGuestId === key ||
-                                  deletingGuestId === key
-                                }
-                                onClick={() => {
-                                  if (isMenuOpen) {
-                                    setOpenMenuId("");
-                                    return;
-                                  }
-                                  setOpenMenuId(key);
-                                }}
-                              >
-                                <span></span>
-                                <span></span>
-                                <span></span>
-                              </button>
+                              Delete
+                            </DropdownMenuItem>
+                          </RowActions>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
 
-                              {isMenuOpen
-                                ? createPortal(
-                                    <div
-                                      className="guest-menu guest-menu--popup"
-                                      ref={popupMenuRef}
-                                      role="dialog"
-                                      aria-modal="true"
-                                      aria-label="Guest actions"
-                                    >
-                                      <button
-                                        type="button"
-                                        className="guest-menu-item"
-                                        disabled={
-                                          updatingGuestId === key ||
-                                          deletingGuestId === key
-                                        }
-                                        onClick={() => {
-                                          setConfirmAction({
-                                            actionType: "status",
-                                            guestId: key,
-                                            guestName:
-                                              guest.guestName || "this guest",
-                                            nextStatus,
-                                            menuLabel,
-                                          });
-                                          setOpenMenuId("");
-                                        }}
-                                      >
-                                        {updatingGuestId === key
-                                          ? "Updating..."
-                                          : menuLabel}
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="guest-menu-item"
-                                        disabled={
-                                          updatingGuestId === key ||
-                                          deletingGuestId === key
-                                        }
-                                        onClick={() => {
-                                          setConfirmAction({
-                                            actionType: "delete",
-                                            guestId: key,
-                                            guestName:
-                                              guest.guestName ||
-                                              "this contribution",
-                                            menuLabel: "Delete",
-                                          });
-                                          setOpenMenuId("");
-                                        }}
-                                      >
-                                        {deletingGuestId === key
-                                          ? "Deleting..."
-                                          : "Delete"}
-                                      </button>
-                                    </div>,
-                                    document.body,
-                                  )
-                                : null}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="pagination-bar">
-                <p className="pagination-summary">Page {page}</p>
-                <div className="pagination-actions">
-                  <button
-                    type="button"
-                    className="pagination-button"
-                    disabled={page === 1 || loadingGuests}
-                    onClick={() => setPage((currentPage) => currentPage - 1)}
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    className="pagination-button"
-                    disabled={!hasNextPage || loadingGuests}
-                    onClick={() => setPage((currentPage) => currentPage + 1)}
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
+              <PaginationBar
+                summary={`Page ${page}`}
+                previousDisabled={page === 1 || loadingGuests}
+                nextDisabled={!hasNextPage || loadingGuests}
+                onPrevious={() => setPage((currentPage) => currentPage - 1)}
+                onNext={() => setPage((currentPage) => currentPage + 1)}
+              />
             </>
           ) : null}
-        </section>
-      </section>
+        </CardContent>
+      </Card>
 
       {confirmAction ? (
-        <div
-          className="confirm-overlay"
-          role="presentation"
-          onClick={() => {
-            if (
-              updatingGuestId !== confirmAction.guestId &&
-              deletingGuestId !== confirmAction.guestId
-            ) {
-              setConfirmAction(null);
+        <ConfirmDialog
+          title={confirmAction.menuLabel}
+          description={
+            confirmAction.actionType === "delete" ? (
+              <>Are you sure you want to delete {confirmAction.guestName}?</>
+            ) : (
+              <>
+                Are you sure you want to set {confirmAction.guestName} to{" "}
+                <strong>{confirmAction.nextStatus}</strong>?
+              </>
+            )
+          }
+          confirmLabel={
+            updatingGuestId === confirmAction.guestId
+              ? "Updating..."
+              : deletingGuestId === confirmAction.guestId
+                ? "Deleting..."
+                : confirmAction.menuLabel
+          }
+          destructive={confirmAction.actionType === "delete"}
+          busy={isConfirmBusy}
+          onClose={() => setConfirmAction(null)}
+          onConfirm={() => {
+            if (confirmAction.actionType === "delete") {
+              handleDeleteGuest(confirmAction.guestId);
+              return;
             }
+
+            handleUpdateStatus(confirmAction.guestId, confirmAction.nextStatus);
           }}
-        >
-          <div
-            className="confirm-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="confirm-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <p className="hero-kicker">Confirm action</p>
-            <h3 id="confirm-dialog-title">{confirmAction.menuLabel}</h3>
-            <p className="confirm-copy">
-              {confirmAction.actionType === "delete" ? (
-                <>Are you sure you want to delete {confirmAction.guestName}?</>
-              ) : (
-                <>
-                  Are you sure you want to set {confirmAction.guestName} to{" "}
-                  <strong>{confirmAction.nextStatus}</strong>?
-                </>
-              )}
-            </p>
-            <div className="confirm-actions">
-              <button
-                type="button"
-                className="confirm-secondary"
-                onClick={() => setConfirmAction(null)}
-                disabled={
-                  updatingGuestId === confirmAction.guestId ||
-                  deletingGuestId === confirmAction.guestId
+        />
+      ) : null}
+      <AppDialog
+        open={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        busy={creatingGuest}
+        title="Add monetary contribution"
+      >
+        <form className="flex flex-col gap-4" onSubmit={handleCreateGuest}>
+          <FormField label="Name">
+            <Input
+              type="text"
+              value={newGuestForm.guestName}
+              onChange={(event) =>
+                setNewGuestForm((currentForm) => ({
+                  ...currentForm,
+                  guestName: event.target.value,
+                }))
+              }
+              placeholder="Name of contributor"
+              required
+            />
+          </FormField>
+
+          <FormField label="Location">
+            <Input
+              type="text"
+              value={newGuestForm.guestLocation}
+              onChange={(event) =>
+                setNewGuestForm((currentForm) => ({
+                  ...currentForm,
+                  guestLocation: event.target.value,
+                }))
+              }
+              placeholder="Location of contributor"
+              required
+            />
+          </FormField>
+
+          <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-4">
+            <FormField label="Amount">
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={newGuestForm.amount}
+                onChange={(event) =>
+                  setNewGuestForm((currentForm) => ({
+                    ...currentForm,
+                    amount: event.target.value,
+                  }))
+                }
+                placeholder="0.00"
+                required
+              />
+            </FormField>
+
+            <FormField label="Currency">
+              <NativeSelect
+                className="w-full"
+                value={newGuestForm.currency}
+                onChange={(event) =>
+                  setNewGuestForm((currentForm) => ({
+                    ...currentForm,
+                    currency: event.target.value,
+                  }))
                 }
               >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="confirm-primary"
-                onClick={() => {
-                  if (confirmAction.actionType === "delete") {
-                    handleDeleteGuest(confirmAction.guestId);
-                    return;
-                  }
-
-                  handleUpdateStatus(
-                    confirmAction.guestId,
-                    confirmAction.nextStatus,
-                  );
-                }}
-                disabled={
-                  updatingGuestId === confirmAction.guestId ||
-                  deletingGuestId === confirmAction.guestId
-                }
-              >
-                {updatingGuestId === confirmAction.guestId
-                  ? "Updating..."
-                  : deletingGuestId === confirmAction.guestId
-                    ? "Deleting..."
-                    : confirmAction.menuLabel}
-              </button>
-            </div>
+                <NativeSelectOption value="USD">USD</NativeSelectOption>
+                <NativeSelectOption value="KHR">KHR</NativeSelectOption>
+              </NativeSelect>
+            </FormField>
           </div>
-        </div>
-      ) : null}
 
-      {showCreateModal ? (
-        <div
-          className="confirm-overlay"
-          role="presentation"
-          onClick={() => {
-            if (!creatingGuest) {
-              setShowCreateModal(false);
-            }
-          }}
-        >
-          <div
-            className="confirm-dialog create-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <p className="hero-kicker">New entry</p>
-            <h3 id="create-dialog-title">Add monetary contribution</h3>
+          <FormField label="Status">
+            <NativeSelect
+              className="w-full"
+              value={newGuestForm.status}
+              onChange={(event) =>
+                setNewGuestForm((currentForm) => ({
+                  ...currentForm,
+                  status: event.target.value,
+                }))
+              }
+            >
+              <NativeSelectOption value="outgoing">
+                Open Outgoing
+              </NativeSelectOption>
+              <NativeSelectOption value="incoming">
+                Open Incoming
+              </NativeSelectOption>
+              <NativeSelectOption value="settled">Settled</NativeSelectOption>
+            </NativeSelect>
+          </FormField>
 
-            <form className="create-form" onSubmit={handleCreateGuest}>
-              <label>
-                <span className="guest-search-label">Name</span>
-                <input
-                  type="text"
-                  value={newGuestForm.guestName}
-                  onChange={(event) =>
-                    setNewGuestForm((currentForm) => ({
-                      ...currentForm,
-                      guestName: event.target.value,
-                    }))
-                  }
-                  placeholder="Name of contributor"
-                  required
-                />
-              </label>
+          <FormError>{createGuestError}</FormError>
 
-              <label>
-                <span className="guest-search-label">Location</span>
-                <input
-                  type="text"
-                  value={newGuestForm.guestLocation}
-                  onChange={(event) =>
-                    setNewGuestForm((currentForm) => ({
-                      ...currentForm,
-                      guestLocation: event.target.value,
-                    }))
-                  }
-                  placeholder="Location of contributor"
-                  required
-                />
-              </label>
-
-              <div className="create-form-row">
-                <label className="create-form-grow">
-                  <span className="guest-search-label">Amount</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={newGuestForm.amount}
-                    onChange={(event) =>
-                      setNewGuestForm((currentForm) => ({
-                        ...currentForm,
-                        amount: event.target.value,
-                      }))
-                    }
-                    placeholder="0.00"
-                    required
-                  />
-                </label>
-
-                <label>
-                  <span className="guest-search-label">Currency</span>
-                  <select
-                    value={newGuestForm.currency}
-                    onChange={(event) =>
-                      setNewGuestForm((currentForm) => ({
-                        ...currentForm,
-                        currency: event.target.value,
-                      }))
-                    }
-                  >
-                    <option value="USD">USD</option>
-                    <option value="KHR">KHR</option>
-                  </select>
-                </label>
-              </div>
-
-              <label>
-                <span className="guest-search-label">Status</span>
-                <select
-                  value={newGuestForm.status}
-                  onChange={(event) =>
-                    setNewGuestForm((currentForm) => ({
-                      ...currentForm,
-                      status: event.target.value,
-                    }))
-                  }
-                >
-                  <option value="outgoing">Open Outgoing</option>
-                  <option value="incoming">Open Incoming</option>
-                  <option value="settled">Settled</option>
-                </select>
-              </label>
-
-              {createGuestError ? (
-                <p className="form-error">{createGuestError}</p>
-              ) : null}
-
-              <div className="confirm-actions">
-                <button
-                  type="button"
-                  className="confirm-secondary"
-                  onClick={() => setShowCreateModal(false)}
-                  disabled={creatingGuest}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="confirm-primary"
-                  disabled={creatingGuest}
-                >
-                  {creatingGuest ? "Saving..." : "Create"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowCreateModal(false)}
+              disabled={creatingGuest}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={creatingGuest}>
+              {creatingGuest ? "Saving..." : "Create"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </AppDialog>
     </DashboardLayout>
   );
 }

@@ -1,39 +1,22 @@
 import { useState } from "react";
-
-function EyeIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="12" cy="12" r="3.2" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  );
-}
-
-function EyeOffIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M4 4l16 16"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <path
-        d="M9.7 5.9A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17.4 17.4 0 0 1-3.3 4M6.2 8.1A17.3 17.3 0 0 0 2.5 12S6 18.5 12 18.5c1 0 1.9-.2 2.7-.5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
+import { EyeIcon, EyeOffIcon } from "lucide-react";
+import FormError from "@/components/FormError";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+} from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
 
 function LoginForm({ onLogin }) {
   const [email, setEmail] = useState("");
@@ -56,73 +39,81 @@ function LoginForm({ onLogin }) {
     }
   };
 
+  const invalidProps = {
+    "aria-invalid": error ? "true" : undefined,
+    "aria-describedby": error ? "login-error" : undefined,
+  };
+
   return (
-    <form className="login-form" onSubmit={onSubmit}>
-      <header className="login-form-header">
-        <p className="hero-kicker">Account access</p>
-        <h2>Sign in</h2>
-        <p className="login-form-subtext">
+    <Card className="w-full max-w-md py-8 [--card-spacing:--spacing(7)]">
+      <CardHeader>
+        <h2 className="text-2xl font-bold">Sign in</h2>
+        <CardDescription>
           Use your work email and password to open the Phoenix Dashboard.
-        </p>
-      </header>
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={onSubmit}>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="email">Email</FieldLabel>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="you@company.com"
+                {...invalidProps}
+                required
+              />
+            </Field>
 
-      <div className="login-field">
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="you@company.com"
-          aria-invalid={error ? "true" : undefined}
-          aria-describedby={error ? "login-error" : undefined}
-          required
-        />
-      </div>
+            <Field>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Enter your password"
+                  {...invalidProps}
+                  required
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-xs"
+                    onClick={() => setShowPassword((current) => !current)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+            </Field>
 
-      <div className="login-field">
-        <label htmlFor="password">Password</label>
-        <div className="login-password">
-          <input
-            id="password"
-            name="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="Enter your password"
-            aria-invalid={error ? "true" : undefined}
-            aria-describedby={error ? "login-error" : undefined}
-            required
-          />
-          <button
-            type="button"
-            className="login-password-toggle"
-            onClick={() => setShowPassword((current) => !current)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            aria-pressed={showPassword}
-          >
-            {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-          </button>
-        </div>
-      </div>
+            <FormError id="login-error">{error}</FormError>
 
-      {error ? (
-        <p className="form-error" id="login-error" role="alert">
-          {error}
-        </p>
-      ) : null}
+            <Button type="submit" size="lg" disabled={loading}>
+              {loading ? <Spinner data-icon="inline-start" /> : null}
+              {loading ? "Signing in..." : "Sign in"}
+            </Button>
 
-      <button type="submit" className="login-submit" disabled={loading}>
-        {loading ? "Signing in..." : "Sign in"}
-      </button>
-
-      <p className="login-form-note">
-        Trouble signing in? Ask your workspace administrator to reset your access.
-      </p>
-    </form>
+            <p className="text-center text-sm text-muted-foreground">
+              Trouble signing in? Ask your workspace administrator to reset your
+              access.
+            </p>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
 

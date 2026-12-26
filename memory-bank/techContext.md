@@ -5,32 +5,13 @@
 - **React 19** (`^19.2.6`)
 - **Vite 8** (`^8.0.12`) — build tool, dev server, HMR
 - **React Router DOM v7** (`^7.17.0`) — client-side routing
-- **HeroUI v3** (`@heroui/react`, `@heroui/styles`) — UI primitives (Toast), styles
+- **shadcn/ui** on Radix (`radix-ui`), `lucide-react` icons, **Sonner** toasts
 - **Tailwind CSS v4** (`^4.3.1`, `@tailwindcss/vite`)
 - **TypeScript types** installed (`@types/react`) but source is **JavaScript (JSX)** — no TS.
 
 ## Key Dependencies
 
-```json
-"dependencies": {
-  "@heroui/react": "^3.1.0",
-  "@heroui/styles": "^3.1.0",
-  "@tailwindcss/vite": "^4.3.1",
-  "react": "^19.2.6",
-  "react-dom": "^19.2.6",
-  "react-router-dom": "^7.17.0",
-  "tailwindcss": "^4.3.1",
-  "tslib": "^2.8.1"
-},
-"devDependencies": {
-  "eslint": "^10.3.0",
-  "@vitejs/plugin-react": "^6.0.1",
-  "eslint-plugin-react-hooks": "^7.1.1",
-  "eslint-plugin-react-refresh": "^0.5.2",
-  "globals": "^17.6.0",
-  "vite": "^8.0.12"
-}
-```
+See `package.json`. Add components with `npx shadcn@latest add <name>`. The `cn` package requires Node 22+.
 
 ## Environment / Config
 
@@ -100,6 +81,6 @@ Base: `https://api-dev-phoenix.monnykapin.com/api/v1`
 ## Tool Usage Patterns
 
 - All app code is plain JSX (no TypeScript).
-- Styling is via global CSS classes in `src/App.css` + `src/index.css` (Tailwind v4 import). Components use custom class names, not Tailwind utility classes inline.
-- **Auth screen** (login) uses its own class prefix: `.auth-page`, `.auth-visual`, `.auth-brand*`, `.auth-preview*`, `.auth-features`, `.auth-form-panel`, `.login-form*`, `.login-submit`. `.hero-kicker`/`.hero-subtext` are shared with `DashboardLayout` — do not change their base color (the dark login panel overrides via `.auth-visual .hero-kicker` / `.auth-visual .hero-subtext`).
-- **Popup menus** (row actions, status chip, dashboard actions) are positioned by the shared `useMenuInViewport` hook (`src/lib/popupMenu.js`). The popup is **anchored to the trigger button** (refs on the buttons, not the wrapping div), right-edge aligned to the button like a native dropdown, flips **above** when the button is in the lower half of the screen, and is clamped inside the viewport. The menu is set `position: fixed` _before_ measuring so its shrink-to-fit width is measured correctly (avoids the full-body-width measurement bug for portal-rendered elements).
+- Styling uses Tailwind utilities and shadcn theme tokens (`src/index.css`); there is no per-page CSS file.
+- Status colours live in `StatusBadge`.
+- `eslint.config.js` relaxes a few rules for `components/ui` and `hooks` (generated code).

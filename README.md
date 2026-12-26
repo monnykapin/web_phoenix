@@ -8,7 +8,7 @@ A React + Vite web application for managing monetary contributions with a full d
 - **Dashboard** — Sidebar navigation, navbar, and footer layout
 - **Monetary Contributions** — View, search, filter, create, update status, and delete contributions
 - **Pagination** — 25 records per page
-- **Toast Notifications** — HeroUI toast feedback on create, update, and delete
+- **Toast Notifications** — Toast feedback on create, update, and delete
 - **Confirm Dialogs** — Confirmation popup before destructive or status-change actions
 
 ## Tech Stack
@@ -16,14 +16,14 @@ A React + Vite web application for managing monetary contributions with a full d
 - [React 19](https://react.dev/)
 - [Vite](https://vite.dev/)
 - [React Router v7](https://reactrouter.com/)
-- [HeroUI v3](https://heroui.com/)
+- [shadcn/ui](https://ui.shadcn.com/) (Radix primitives, Sonner toasts)
 - [Tailwind CSS v4](https://tailwindcss.com/)
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22+
 - npm
 
 ### Install
