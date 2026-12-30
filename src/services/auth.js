@@ -1,3 +1,5 @@
+import { getApiBaseUrl } from "../config";
+
 const SAMPLE_LOGIN_RESPONSE = {
   user: {
     name: "test",
@@ -10,11 +12,7 @@ const SAMPLE_LOGIN_RESPONSE = {
 
 export async function loginRequest(email, password) {
   const payload = { email, password };
-  const apiBaseUrl = (
-    import.meta.env.BASE_API_URL ||
-    import.meta.env.VITE_BASE_API_URL ||
-    ""
-  ).replace(/\/$/, "");
+  const apiBaseUrl = getApiBaseUrl();
   const endpoint =
     import.meta.env.VITE_LOGIN_URL ||
     (apiBaseUrl ? `${apiBaseUrl}/auth/login` : "");

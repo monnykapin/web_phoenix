@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "../lib/toast";
 import DashboardLayout from "../components/DashboardLayout";
-import { getAccessToken, getStoredUser } from "../services/auth";
+import { getAccessToken } from "../services/auth";
 import {
   createGuest,
   deleteGuest,
@@ -12,7 +12,6 @@ import {
 function DashboardPage() {
   const pageSize = 25;
   const actionAreaRef = useRef(null);
-  const user = useMemo(() => getStoredUser(), []);
   const [guests, setGuests] = useState([]);
   const [loadingGuests, setLoadingGuests] = useState(true);
   const [guestsError, setGuestsError] = useState("");
